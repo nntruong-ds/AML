@@ -27,7 +27,7 @@ from elliptic_utils import show as display
 # **Cấu hình RF giữ nguyên như bài báo:** `RandomForestClassifier(n_estimators=50)`, tham số mặc định, ngưỡng 0,5. Bài báo **không cố định seed**, nên kết quả thay đổi theo mỗi lần chạy. Ở đây mỗi cấu hình được chạy **nhiều seed** và báo cáo trung bình ± độ lệch chuẩn.
 
 # %%
-import numpy as np, pandas as pd, matplotlib.pyplot as plt, time
+import numpy as np, pandas as pd, matplotlib.pyplot as plt
 from pathlib import Path
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import MinMaxScaler

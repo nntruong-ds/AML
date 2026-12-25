@@ -104,6 +104,47 @@ def test_make_model_uses_recipe():
     assert U.make_model('RF', 'weight').get_params()['class_weight'] == 'balanced_subsample'
 
 
+def _toy(n=400, seed=2):
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(n, 4)); y = (X[:, 0] + rng.normal(0, 0.5, n) > 1.2).astype(int)
+    return X, y
+
+
+def test_resample_carries_weights():
+    X, y = _toy()
+    w = np.arange(len(y), dtype=float) + 1
+    Xr, yr, wr = U.resample(X, y, 'smote', 0, w)
+    assert len(wr) == len(yr) and np.array_equal(wr[:len(y)], w) and np.array_equal(Xr[:len(y)], X)   # mẫu gốc giữ nguyên
+    assert set(wr[len(y):]) <= set(w[y == 1])                                                         # mẫu SMOTE lấy trọng số illicit
+    Xu, yu, wu = U.resample(X, y, 'under', 0, w)
+    assert np.allclose(wu, [w[np.where((X == r).all(1))[0][0]] for r in Xu])
+
+
+@pytest.mark.parametrize('model,tech', [('XGB', 'smote'), ('XGB', 'focal_2_0.25'), ('RF', 'none')])
+def test_uniform_weights_change_nothing(model, tech):
+    X, y = _toy()
+    p0 = U.fit_predict(model, tech, X[:300], y[:300], X[300:], seed=0)
+    p1 = U.fit_predict(model, tech, X[:300], y[:300], X[300:], seed=0, sample_weight=np.full(300, 3.0))
+    assert np.allclose(p0, p1, atol=1e-6)
+
+
+def test_decay_weights_favour_recent_rows():
+    # Hai giai đoạn có quan hệ X–y ngược nhau; trọng số decay nghiêng mô hình về giai đoạn gần đây
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(1200, 3)); age = np.repeat([1, 0], 600)
+    y = np.where(age == 1, X[:, 0] > 0.8, X[:, 0] < -0.8).astype(int)
+    T = np.array([[-2.0, 0, 0], [2.0, 0, 0]])                 # chỉ illicit ở giai đoạn mới / chỉ ở giai đoạn cũ
+    p0 = U.fit_predict('XGB', 'none', X, y, T, seed=0)
+    pw = U.fit_predict('XGB', 'none', X, y, T, seed=0, sample_weight=0.05 ** age)
+    assert pw[0] > p0[0] + 0.2 and pw[1] < p0[1] - 0.2
+
+
+def test_params_override_defaults():
+    X, y = _toy()
+    m = U.fit_model('XGB', 'smote', X, y, 0, params={'n_estimators': 7, 'max_depth': 2})
+    assert m.get_params()['n_estimators'] == 7 and m.get_booster().num_boosted_rounds() == 7
+
+
 # ---------------------------------------------------------------------------------------------- label shift
 def _calibrated_sample(pi, n, rng):
     # Hai lớp có phân phối điểm cố định (label shift thuần); xác suất đúng ở tỉ lệ nguồn 0,2

@@ -55,7 +55,7 @@ FOLDS = list(SPL['folds'])
 SPLITS = {**{k: (v['train'], v['val']) for k, v in SPL['folds'].items()}, 'final': (SPL['final']['train'], SPL['final']['test'])}
 IDX = {sp: np.where(U.tabular_mask(nodes, te))[0] for sp, (tr, te) in SPLITS.items()}
 c6, _ = pickle.load(open(OUT / 'step6_cache.pkl', 'rb')); s8 = pickle.load(open(OUT / 'step8_cache.pkl', 'rb')); s9 = pickle.load(open(OUT / 'step9_cache.pkl', 'rb'))
-S9 = json.loads((OUT / 'step9_summary.json').read_text())
+S9 = json.loads((OUT / 'step9_summary.json').read_text()); SEEDS9 = range(S9['n_seeds'])   # số seed online của bước 9
 BUDGET, MAX_DROP = 0.05, 0.01
 CASE_COL = {'EASY': '#1baf7a', 'AVERAGE': '#86b6ef', 'HARD': '#eb6834'}
 
@@ -219,7 +219,7 @@ def techniques(sp):
          'XGB + bất thường': 0.8 * step_rank(S['xgb'], idx) + 0.2 * step_rank(S['anomaly'], idx),
          'Hàng xóm (max)': S['nb_max'][idx], 'XGB + hàng xóm': S['xgb'][idx] + 0.3 * S['nb_max'][idx]}
     for d in [1, 5]:
-        T[f'XGB online d = {d}'] = np.mean([s9[('XGB', S9['chosen_config'], s, d)] for s in U.seeds(2)], 0)[idx]
+        T[f'XGB online d = {d}'] = np.mean([s9[('XGB', S9['chosen_config'], s, d)] for s in SEEDS9], 0)[idx]
     return T
 
 rows = []

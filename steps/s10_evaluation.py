@@ -70,7 +70,7 @@ print('Số giao dịch test:', len(TEST), '| illicit:', int(yT.sum()))
 c6, _ = pickle.load(open(OUT / 'step6_cache.pkl', 'rb'))
 s8 = pickle.load(open(OUT / 'step8_cache.pkl', 'rb'))
 s9 = pickle.load(open(OUT / 'step9_cache.pkl', 'rb'))
-S9 = json.loads((OUT / 'step9_summary.json').read_text())
+S9 = json.loads((OUT / 'step9_summary.json').read_text()); SEEDS9 = range(S9['n_seeds'])   # số seed online của bước 9
 
 # Công thức (kỹ thuật + cách chọn ngưỡng) đọc từ bước 6 và 8 thay vì ghi cứng; bản đầy đủ: LR SMOTE + "F1 từng fold",
 # XGB SMOTE + 0,5, MLP không xử lý + 0,5. RF giữ đúng cấu hình bài báo (không xử lý, 0,5) làm mốc.
@@ -90,8 +90,8 @@ for s in U.seeds(5):
     ens.append((np.mean([p[0] for p in parts], axis=0), (np.sum([p[1] for p in parts], axis=0) >= 2).astype(int)))
 MODELS['Ensemble RF+MLP+XGB (tĩnh)'] = ens
 for d in [1, 3, 5]:
-    MODELS[f'XGB online (d = {d})'] = [(s9[('XGB', S9['chosen_config'], s, d)][TEST], None) for s in U.seeds(2)]
-MODELS['RF online (d = 1)'] = [(s9[('RF', 'Mở rộng', s, 1)][TEST], None) for s in U.seeds(2)]
+    MODELS[f'XGB online (d = {d})'] = [(s9[('XGB', S9['chosen_config'], s, d)][TEST], None) for s in SEEDS9]
+MODELS['RF online (d = 1)'] = [(s9[('RF', 'Mở rộng', s, 1)][TEST], None) for s in SEEDS9]
 for k in MODELS:
     if MODELS[k][0][1] is None: MODELS[k] = [(sc, (sc >= 0.5).astype(int)) for sc, _ in MODELS[k]]
 STATIC = [k for k in MODELS if 'tĩnh' in k]; ONLINE = [k for k in MODELS if 'online' in k]

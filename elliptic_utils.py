@@ -274,16 +274,27 @@ def precision_target_threshold(y_true, score, target=0.95, grid=THR_GRID):
 # ----------------------------------------------------------------------------------------------
 # Xử lý lệch nhãn (bước 6)
 # ----------------------------------------------------------------------------------------------
-def resample(X, y, technique, seed=0):
+def resample(X, y, technique, seed=0, sample_weight=None):
     """Lấy mẫu lại tập train về tỉ lệ 1:1. Chỉ gọi trên train, không bao giờ trên val/test.
 
     technique: 'under' (bỏ bớt licit), 'over' (nhân bản illicit), 'smote' (nội suy illicit mới).
+    Nếu có ``sample_weight`` thì trả thêm trọng số cho dữ liệu mới: mẫu gốc giữ trọng số của nó; mẫu SMOTE
+    nhận trọng số của mẫu illicit gốc gần nhất (mẫu SMOTE nằm trên đoạn nối hai illicit gần nhau).
     """
     from imblearn.over_sampling import SMOTE, RandomOverSampler
     from imblearn.under_sampling import RandomUnderSampler
+    X, y = np.asarray(X), np.asarray(y).astype(int)
     sampler = {'under': RandomUnderSampler, 'over': RandomOverSampler, 'smote': SMOTE}[technique](random_state=seed)
-    Xr, yr = sampler.fit_resample(np.asarray(X), np.asarray(y).astype(int))
-    return Xr, yr
+    Xr, yr = sampler.fit_resample(X, y)
+    if sample_weight is None:
+        return Xr, yr
+    w = np.asarray(sample_weight, dtype=float)
+    if technique != 'smote':
+        return Xr, yr, w[sampler.sample_indices_]
+    from sklearn.neighbors import NearestNeighbors
+    pos = np.where(y == 1)[0]
+    _, nn = NearestNeighbors(n_neighbors=1).fit(X[pos]).kneighbors(Xr[len(y):])   # SMOTE nối mẫu mới sau mẫu gốc
+    return Xr, yr, np.concatenate([w, w[pos[nn[:, 0]]]])
 
 
 def focal_objective(gamma=2.0, alpha=0.5):
@@ -303,13 +314,15 @@ def focal_objective(gamma=2.0, alpha=0.5):
         g0 = (1 - alpha) * p ** gamma * (p - gamma * q * np.log(q))    # dL/dz khi y = 0
         return 2.0 * np.where(y == 1, g1, g0)
 
-    def objective(y_true, margin):
+    def objective(y_true, margin, sample_weight=None):
         y_true = np.asarray(y_true)
         margin = np.asarray(margin, dtype=np.float64)
         h = 1e-4
         g = grad_fn(y_true, margin)
-        hess = (grad_fn(y_true, margin + h) - grad_fn(y_true, margin - h)) / (2 * h)
-        return g, np.maximum(hess, 1e-6)
+        hess = np.maximum((grad_fn(y_true, margin + h) - grad_fn(y_true, margin - h)) / (2 * h), 1e-6)
+        if sample_weight is not None:
+            g, hess = g * sample_weight, hess * sample_weight
+        return g, hess
 
     return objective
 
@@ -347,18 +360,34 @@ def make_model(model, tech='none', seed=0, pos_ratio=1.0):
     raise ValueError(f'Mô hình không hỗ trợ: {model}')
 
 
-def fit_model(model, tech, Xtr, ytr, seed=0):
-    """Huấn luyện theo công thức (mô hình + kỹ thuật xử lý lệch nhãn) và trả về mô hình đã fit."""
+def fit_model(model, tech, Xtr, ytr, seed=0, sample_weight=None, params=None):
+    """Huấn luyện theo công thức (mô hình + kỹ thuật xử lý lệch nhãn) và trả về mô hình đã fit.
+
+    sample_weight: trọng số từng mẫu (ví dụ decay theo thời gian ở bước 9), được chuẩn hóa về trung bình 1 để
+    tổng trọng số, và do đó ý nghĩa của các tham số như ``min_child_weight``, không đổi. Chỉ RF và XGB.
+    params: siêu tham số ghi đè cấu hình mặc định (bước 15).
+    """
     ytr = np.asarray(ytr).astype(int)
     pos_ratio = (ytr == 0).sum() / max((ytr == 1).sum(), 1)
+    w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
     if tech in ('under', 'over', 'smote'):
-        Xtr, ytr = resample(Xtr, ytr, tech, seed)
-    return make_model(model, tech, seed, pos_ratio).fit(Xtr, ytr)
+        if w is None:
+            Xtr, ytr = resample(Xtr, ytr, tech, seed)
+        else:
+            Xtr, ytr, w = resample(Xtr, ytr, tech, seed, w)
+    clf = make_model(model, tech, seed, pos_ratio)
+    if params:
+        clf.set_params(**params)
+    if w is None:
+        return clf.fit(Xtr, ytr)
+    if model not in ('RF', 'XGB'):
+        raise ValueError(f'sample_weight chỉ hỗ trợ RF và XGB, không hỗ trợ {model}')
+    return clf.fit(Xtr, ytr, sample_weight=w / w.mean())
 
 
-def fit_predict(model, tech, Xtr, ytr, Xte, seed=0):
+def fit_predict(model, tech, Xtr, ytr, Xte, seed=0, sample_weight=None, params=None):
     """Huấn luyện theo công thức rồi trả về xác suất illicit trên ``Xte``."""
-    return fit_model(model, tech, Xtr, ytr, seed).predict_proba(Xte)[:, 1]
+    return fit_model(model, tech, Xtr, ytr, seed, sample_weight, params).predict_proba(Xte)[:, 1]
 
 
 THR_METHODS = ['0,5', 'F1 từng fold', 'F1 gộp', 'Precision ≥ 95%']

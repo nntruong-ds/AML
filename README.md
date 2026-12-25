@@ -60,12 +60,13 @@ label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi 
 | `steps/s06_imbalance.py` | 6 | Trọng số lớp, undersampling, SMOTE, focal loss; chọn ngưỡng | `step6_cache.pkl`, `step6_recipe.json`, hình 12–13 |
 | `steps/s07_feature_selection.py` | 7 | Độ quan trọng, độ bền vững, top-K, các bộ đặc trưng | `step7_*`, hình 14–15 |
 | `steps/s08_models_ensemble.py` | 8 | LR, RF, XGB, MLP, ensemble, self-training | `step8_cache.pkl`, `step8_preds.parquet`, hình 16 |
-| `steps/s09_online_drift.py` | 9 | Giao thức online, cửa sổ, decay, độ trễ nhãn | `step9_cache.pkl`, `step9_preds.parquet`, hình 17 |
+| `steps/s09_online_drift.py` | 9 | Giao thức online, cửa sổ, decay (trọng số `sample_weight`), độ trễ nhãn; 5 seed | `step9_cache.pkl`, `step9_preds.parquet`, hình 17 |
 | `steps/s10_evaluation.py` | 10 | Đánh giá theo giai đoạn, theo step, bootstrap | `step10_*.csv`, hình 18–19 |
 | `steps/s11_hard_cases.py` | 11 | Ca EASY / AVERAGE / HARD và cách cứu | `step11_*.csv`, hình 20–21 |
 | `steps/s12_label_shift_monitoring.py` | 12 | *(mới)* Ước lượng tỉ lệ illicit từng step bằng EM, chỉnh xác suất theo tỉ lệ đó; ước lượng F1 không cần nhãn (kiểu CBPE) và so với F1 thật | `step12_*.csv`, `step12_summary.json`, hình 22–23 |
 | `steps/s13_active_learning.py` | 13 | *(mới)* Học chủ động: mỗi step chỉ điều tra k% giao dịch (2/5/10%) theo 4 chiến lược, chọn chiến lược trên dev; đo phần lợi ích của "toàn bộ nhãn" lấy lại được sau drift | `step13_*`, hình 24 |
 | `steps/s14_shap_drift.py` | 14 | *(mới)* TreeSHAP của XGBoost: đặc trưng nào làm gian lận sau drift "trông hợp pháp", SHAP của loss theo step, explanation shift, hồ sơ SHAP của ca HARD | `step14_*`, hình 25–26 |
+| `steps/s15_hyperparam_tuning.py` | 15 | *(mới)* Optuna (TPE + MedianPruner) tinh chỉnh XGB và RF trên 3 fold dev, lần thử đầu là cấu hình mặc định; áp quy tắc +0,005 với 5 seed, báo cáo test trước/sau drift. Không đổi các bước 6–14 | `step15_*`, hình 27 |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
 | `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
 
@@ -74,6 +75,11 @@ bước 8 (LR, MLP), rồi các bước sau đọc lại từ `step6_recipe.json
 Trước đây bước 9–11 ghi cứng `'smote'` / `'none'` và bước 7–8 bỏ qua focal loss, nên khi bước 6 chọn công thức khác
 (ví dụ ở chế độ nhanh) các bước sau âm thầm dùng sai mô hình. Với công thức của lần chạy đầy đủ (XGB SMOTE + 0,5;
 RF không xử lý + 0,5; LR SMOTE + "F1 từng fold"; MLP không xử lý + 0,5) kết quả không đổi.
+
+**Bước 9 (12/2026):** số seed online tăng từ 2 lên 5 (bước 10–11 đọc số seed từ `step9_summary.json`). Decay λ trước đây
+được làm bằng cách giữ ngẫu nhiên tỉ lệ λ^a giao dịch cũ, tức vứt phần lớn dữ liệu cũ; nay giữ toàn bộ và truyền trọng số
+λ^a qua `U.fit_predict(..., sample_weight=w)`. Trọng số được chuẩn hóa về trung bình 1 và đi qua SMOTE: mẫu nhân tạo nhận
+trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng nhận trọng số. Số liệu bước 9 trong báo cáo là của phiên bản cũ.
 
 ## Đối chiếu với các dự án và nghiên cứu liên quan
 

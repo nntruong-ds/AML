@@ -33,7 +33,7 @@ from elliptic_utils import show as display
 # - Mô hình dùng **công thức của bước 6**: RF không xử lý, XGB + SMOTE, ngưỡng 0,5. Mỗi cấu hình chạy 5 seed.
 
 # %%
-import numpy as np, pandas as pd, matplotlib.pyplot as plt, json, time, pickle, warnings
+import numpy as np, pandas as pd, matplotlib.pyplot as plt, json, time, warnings
 from pathlib import Path
 from scipy.stats import spearmanr
 from sklearn.ensemble import RandomForestClassifier

@@ -91,7 +91,6 @@ fit_predict = U.fit_predict   # mô hình + kỹ thuật dùng chung cho bước
 
 # %%
 SPLITS = {**{k: (v['train'], v['val']) for k, v in SPL['folds'].items()}, 'final': (SPL['final']['train'], SPL['final']['test'])}
-import pickle
 CACHE_FILE = OUT / 'step6_cache.pkl'          # lưu xác suất dự đoán để chạy lại notebook không phải huấn luyện lại
 DEPS = U.DATA_DEPS                             # cache tự bỏ khi mã, dữ liệu hay thư viện đổi (xem U.cache_load)
 cache, IDX = U.cache_load(CACHE_FILE, __file__, DEPS, default=lambda: ({}, {}))

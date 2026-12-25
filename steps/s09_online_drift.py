@@ -42,7 +42,7 @@ from elliptic_utils import show as display
 #   - **Step 20–34 = giai đoạn phát triển:** dùng để chọn cấu hình.
 #   - **Step 35–49 = test:** chỉ báo cáo.
 # - **Quy tắc chọn (giống các bước trước):** mặc định là *cửa sổ mở rộng + ngưỡng 0,5*. Chỉ đổi nếu cải thiện ≥ 0,005 trên giai đoạn phát triển.
-# - **2 seed** cho mỗi cấu hình, vì phải huấn luyện lại ở mỗi step (35 lần huấn luyện mỗi cấu hình mỗi seed). Với XGB, seed chỉ ảnh hưởng tới SMOTE nên dao động nhỏ.
+# - **5 seed** cho mỗi cấu hình, như các bước 6–8, dù phải huấn luyện lại ở mỗi step (35 lần huấn luyện mỗi cấu hình mỗi seed). Phiên bản trước chỉ dùng 2 seed để tiết kiệm thời gian, khiến kết quả online kém tin cậy hơn phần còn lại.
 
 # %%
 import numpy as np, pandas as pd, matplotlib.pyplot as plt, json, time, pickle, warnings
@@ -54,7 +54,7 @@ plt.rcParams.update({'figure.dpi': 110, 'axes.spines.top': False, 'axes.spines.r
 
 nodes, X, edges, step_ptr, groups = U.load_processed()
 y = nodes.y.to_numpy(); st = nodes.step.to_numpy()
-SEEDS = U.seeds(2); MIN_GAIN = 0.005
+SEEDS = U.seeds(5); MIN_GAIN = 0.005
 START, DEV, TEST = 15, (20, 34), (35, 49)
 PERIODS = {'Test (35–49)': (35, 49), 'Test đầu (35–42)': (35, 42), 'Test cuối (43–49)': (43, 49)}
 STEP_IDX = {t: np.where(U.tabular_mask(nodes, (t, t)))[0] for t in range(1, 50)}
@@ -65,7 +65,9 @@ STEP_IDX = {t: np.where(U.tabular_mask(nodes, (t, t)))[0] for t in range(1, 50)}
 # |---|---|---|
 # | **Mở rộng** (mặc định) | Mọi step từ 1 tới t−d | Không quên gì; càng về sau càng nhiều dữ liệu |
 # | **Trượt W** (W = 5, 10, 15) | Chỉ W step gần nhất | "Quên" quá khứ xa để thích nghi nhanh với kiểu gian lận mới |
-# | **Decay λ** (λ = 0,8; 0,9; 0,95) | Mọi step, nhưng step cũ hơn a kỳ chỉ giữ lại ngẫu nhiên tỉ lệ λ^a giao dịch | Dung hòa: vẫn nhớ quá khứ nhưng ưu tiên dữ liệu gần đây. Thực hiện bằng **lấy mẫu** thay vì trọng số, để giữ nguyên SMOTE của công thức XGB |
+# | **Decay λ** (λ = 0,8; 0,9; 0,95) | Mọi step, giao dịch cũ hơn a kỳ có **trọng số λ^a** khi huấn luyện | Dung hòa: vẫn nhớ quá khứ nhưng ưu tiên dữ liệu gần đây |
+#
+# **Decay bằng trọng số, không bằng lấy mẫu.** Phiên bản trước giữ ngẫu nhiên tỉ lệ λ^a giao dịch, tức vứt bỏ phần lớn dữ liệu cũ và thêm nhiễu theo seed. Bản này giữ toàn bộ dữ liệu và truyền `sample_weight` vào mô hình (cách chuẩn trong học trực tuyến). Trọng số được chuẩn hóa về trung bình 1. Với SMOTE của công thức XGB, mẫu nhân tạo nhận trọng số của giao dịch illicit gốc gần nhất (xem `U.resample`).
 #
 # Tiền xử lý (`Preprocessor` của bước 3) được fit lại ở mỗi step, chỉ trên dữ liệu của cửa sổ huấn luyện.
 
@@ -75,22 +77,20 @@ CONFIGS = {'Mở rộng': {}, 'Trượt 5': {'window': 5}, 'Trượt 10': {'wind
 
 XGB_TECH = U.load_recipes()['XGB']['technique']   # công thức XGB chọn ở bước 6 (bản đầy đủ: SMOTE)
 
-def fit_predict(model, Ztr, ytr, Zte, seed):
+def fit_predict(model, Ztr, ytr, Zte, seed, w=None):
     # XGB theo công thức bước 6; RF giữ cấu hình bài báo (không xử lý lệch nhãn) để đối chiếu
-    return U.fit_predict(model, XGB_TECH if model == 'XGB' else 'none', Ztr, ytr, Zte, seed)
+    return U.fit_predict(model, XGB_TECH if model == 'XGB' else 'none', Ztr, ytr, Zte, seed, sample_weight=w)
 
 def run_online(model, cfg, seed, delay=1):
-    rng = np.random.default_rng(1000 + seed)
     scores = np.full(len(y), np.nan)
     for t in range(START, 50):
         last = t - delay
         lo = max(1, last - cfg['window'] + 1) if 'window' in cfg else 1
         rows = np.where(U.tabular_mask(nodes, (lo, last)))[0]
-        if 'decay' in cfg:
-            rows = rows[rng.random(len(rows)) < cfg['decay'] ** (last - st[rows])]
+        w = cfg['decay'] ** (last - st[rows]) if 'decay' in cfg else None
         pp = U.Preprocessor(groups).fit(X[U.steps_mask(nodes, (lo, last))])
         te = STEP_IDX[t]
-        scores[te] = fit_predict(model, pp.transform(X.iloc[rows]).to_numpy(), y[rows], pp.transform(X.iloc[te]).to_numpy(), seed)
+        scores[te] = fit_predict(model, pp.transform(X.iloc[rows]).to_numpy(), y[rows], pp.transform(X.iloc[te]).to_numpy(), seed, w)
     return scores
 
 CACHE = OUT / 'step9_cache.pkl'
@@ -134,7 +134,8 @@ display(cfg_tab.round(4))
 # ### Đọc kết quả 9.2
 # - **Mặc định (cửa sổ mở rộng) đạt PR-AUC 0,981** trên step 20–34.
 # - **Trượt 15** nhỉnh nhất (+0,003), nhưng chưa đạt mức 0,005, nên theo quy tắc **giữ cửa sổ mở rộng**.
-# - **"Quên" quá nhanh gây hại:** Trượt 5 (−0,012) và Decay 0,8 (−0,010) kém rõ. Các kiểu gian lận trong quá khứ vẫn tái xuất hiện, nên vứt bỏ dữ liệu cũ làm mất thông tin hữu ích.
+# - **Vứt bỏ dữ liệu cũ gây hại:** Trượt 5 kém rõ (−0,012). Các kiểu gian lận trong quá khứ vẫn tái xuất hiện, nên bỏ hẳn dữ liệu cũ làm mất thông tin hữu ích.
+# - **Giảm trọng số thì không hại:** decay bằng trọng số gần như ngang cửa sổ mở rộng (chế độ nhanh: λ = 0,8 −0,001; λ = 0,9 +0,002), khác hẳn bản cũ làm decay bằng lấy mẫu (λ = 0,8: −0,010). Nghĩa là phần thiệt của "decay" trước đây đến từ việc vứt dữ liệu, không phải từ việc ưu tiên dữ liệu mới. Dù vậy vẫn chưa cấu hình nào vượt mức 0,005, nên vẫn **giữ cửa sổ mở rộng**. *(Số của lần chạy nhanh, 1 seed; cần cập nhật theo lần chạy đầy đủ.)*
 #
 # **Giới hạn cần ghi rõ:** giai đoạn phát triển (20–34) **không có một cú drift đột ngột** như step 43. Vì vậy nó khó cho thấy lợi ích của việc "quên nhanh" (nếu có) trong lúc drift. Bằng chứng từ phiên bản rút gọn trước đó (notebook `Step6_8`, phần C) cho thấy ngay ở test cuối, cửa sổ trượt 10 step cũng không tốt hơn cửa sổ mở rộng (PR-AUC 0,682 so với 0,687). Như vậy lựa chọn này không bị thiệt bởi giới hạn trên.
 
@@ -336,7 +337,7 @@ for d in DELAYS[1:]:
     out[f'xgb_online_d{d}_score'] = np.mean([get('XGB', CHOSEN, s, d) for s in SEEDS], axis=0)[idx]
 out['rf_online_score'] = np.mean([get('RF', 'Mở rộng', s) for s in SEEDS], axis=0)[idx]
 out.to_parquet(OUT / 'step9_preds.parquet', index=False)
-(OUT / 'step9_summary.json').write_text(json.dumps({'chosen_config': CHOSEN, 'threshold_mode': THR_MODE, 'k_hist': K_HIST, 'delays': DELAYS}, ensure_ascii=False, indent=1))
+(OUT / 'step9_summary.json').write_text(json.dumps({'chosen_config': CHOSEN, 'threshold_mode': THR_MODE, 'k_hist': K_HIST, 'delays': DELAYS, 'n_seeds': len(SEEDS)}, ensure_ascii=False, indent=1))
 print(out.shape, CHOSEN, THR_MODE)
 
 # %% [markdown]
@@ -344,7 +345,7 @@ print(out.shape, CHOSEN, THR_MODE)
 # | Câu hỏi | Kết luận |
 # |---|---|
 # | Cập nhật mô hình có cứu được giai đoạn drift không? | **Có, phần lớn.** XGB online: PR-AUC test cuối 0,075 → 0,712; F1 0,039 → 0,540 (khi nhãn có sau 1 step) |
-# | Cách cập nhật nào tốt nhất? | **Cửa sổ mở rộng** (giữ toàn bộ quá khứ). "Quên" nhanh (cửa sổ 5 step, decay 0,8) làm kém đi |
+# | Cách cập nhật nào tốt nhất? | **Cửa sổ mở rộng** (giữ toàn bộ quá khứ). Vứt dữ liệu cũ (cửa sổ 5 step) làm kém đi; decay bằng trọng số ngang mở rộng nhưng không vượt mức 0,005 |
 # | Có nên hiệu chỉnh ngưỡng theo thời gian? | **Không** với quy tắc đơn giản: ngưỡng cuộn nhiễu, và label shift với concept drift kéo ngược chiều nhau. Giữ 0,5 |
 # | XGB hay RF cho online? | **XGB**, thích nghi nhanh hơn nhiều (PR-AUC test cuối 0,71 so với 0,48) |
 # | Nếu nhãn đến chậm? | Lợi ích giảm mạnh (d = 3: PR-AUC test cuối 0,32; d = 5: 0,27), nhưng vẫn hơn hẳn không cập nhật (0,08) |

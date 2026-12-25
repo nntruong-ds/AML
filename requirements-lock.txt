@@ -1,8 +1,9 @@
-# Phiên bản đã kiểm tra chạy đủ s01–s14 (Python 3.10, 12/2026). Cài: pip install -r requirements-lock.txt
+# Phiên bản đã kiểm tra chạy đủ s01–s15 (Python 3.10, 12/2026). Cài: pip install -r requirements-lock.txt
 imbalanced-learn==0.14.2
 joblib==1.6.0
 matplotlib==3.10.9
 numpy==2.2.6
+optuna==5.1.0
 pandas==2.3.3
 pyarrow==25.0.1
 pytest==9.2.0
