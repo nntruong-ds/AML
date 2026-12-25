@@ -1,0 +1,193 @@
+% Báo cáo đề tài: Phát hiện giao dịch gian lận Bitcoin trên Elliptic++ (phần mô hình dạng bảng)
+% Trình bày theo mẫu tiểu luận học phần (phông Computer/Latin Modern 12pt, A4).
+% Biên dịch bằng XeLaTeX:  latexmk -xelatex main.tex   (hoặc chạy xelatex main.tex ba lần)
+\documentclass[12pt,a4paper,oneside]{report}
+
+% =====================================================================
+%  THÔNG TIN BÌA VÀ ĐẦU TRANG — sửa tại đây
+% =====================================================================
+\newcommand{\tentruong}{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN}
+\newcommand{\tenkhoa}{KHOA TOÁN - CƠ - TIN HỌC}
+\newcommand{\loaibaocao}{TIỂU LUẬN HỌC PHẦN}
+\newcommand{\hocphan}{MÔ HÌNH TOÁN SINH THÁI}
+\newcommand{\giangvien}{TS. Nguyễn Trọng Hiếu}
+\newcommand{\diadiem}{Hà Nội, 2026}
+\newcommand{\tieudengan}{Elliptic++}            % tiêu đề ngắn ở góc phải đầu trang
+
+% ---------- Ngôn ngữ và phông chữ ----------
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+% Latin Modern = Computer Modern có đủ dấu tiếng Việt (tương đương phông VNR của vntex);
+% dùng đúng cỡ quang học 8/9/10/12/17 như LaTeX gốc.
+\setmainfont{lmroman}[
+  Extension=.otf,
+  UprightFont=*10-regular, BoldFont=*10-bold, ItalicFont=*10-italic, BoldItalicFont=*10-bolditalic,
+  UprightFeatures={SizeFeatures={
+     {Size=-8.5,Font=*8-regular},{Size=8.5-9.5,Font=*9-regular},
+     {Size=9.5-11,Font=*10-regular},{Size=11-15,Font=*12-regular},{Size=15-,Font=*17-regular}}},
+  BoldFeatures={SizeFeatures={
+     {Size=-8.5,Font=*8-bold},{Size=8.5-9.5,Font=*9-bold},
+     {Size=9.5-11,Font=*10-bold},{Size=11-,Font=*12-bold}}},
+  ItalicFeatures={SizeFeatures={
+     {Size=-8.5,Font=*8-italic},{Size=8.5-9.5,Font=*9-italic},
+     {Size=9.5-11,Font=*10-italic},{Size=11-,Font=*12-italic}}}]
+\setsansfont{Latin Modern Sans}
+\setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular, ItalicFont=*-italic]
+
+% ---------- Trang và bố cục ----------
+\usepackage[a4paper,left=2.8cm,right=2.4cm,top=3.1cm,bottom=3cm,
+  headheight=15pt,headsep=0.8cm,footskip=1.2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1.5em}
+
+% ---------- Màu ----------
+\usepackage{xcolor}
+\definecolor{tieude}{RGB}{32,61,97}     % xanh đậm cho đầu trang và tiêu đề phần đầu
+\definecolor{bia}{RGB}{0,0,178}         % xanh khung bìa
+
+% ---------- Toán, bảng, hình ----------
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}               % dấu phẩy thập phân trong chế độ toán
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage{booktabs,tabularx,multirow,makecell,array,longtable}
+\usepackage[labelfont=bf,labelsep=colon,font=small,skip=8pt,justification=centering]{caption}
+\captionsetup[table]{position=bottom}
+\usepackage{enumitem}
+\setlist{itemsep=3pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=2.2em}
+\usepackage{tikz}
+\usepackage{fancyvrb}
+\fvset{fontsize=\small,frame=lines,framerule=0.4pt,rulecolor=\color{black!50},framesep=6pt,baselinestretch=1.05}
+
+% Đoạn nhận xét ngắn có tiêu đề in đậm đứng đầu dòng (thay cho khung tóm tắt)
+\newenvironment{ketluan}[1][Nhận xét]{\par\medskip\noindent\textbf{#1.}\par\nopagebreak\smallskip\noindent\ignorespaces}{\par\medskip}
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\small}
+
+% ---------- Tiêu đề chương, mục ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\centering}
+  {\Large\MakeUppercase{\chaptertitlename}\ \thechapter}{14pt}{\huge\bfseries}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\LARGE\color{tieude}}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{12pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{8pt}{0.6em}
+
+% ---------- Mục lục, danh mục ----------
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\normalfont\LARGE\color{tieude}}
+\renewcommand{\cftlottitlefont}{\normalfont\LARGE\color{tieude}}
+\renewcommand{\cftloftitlefont}{\normalfont\LARGE\color{tieude}}
+\renewcommand{\cftaftertoctitle}{\vspace{2pt}}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{14pt}
+\setlength{\cftafterlottitleskip}{14pt}
+\setlength{\cftafterloftitleskip}{14pt}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\setlength{\cftbeforechapskip}{10pt}
+\setlength{\cftchapnumwidth}{1.5em}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftsecnumwidth}{2.3em}
+\setlength{\cftsubsecindent}{3.8em}
+\setlength{\cftfigindent}{1.5em}
+\setlength{\cfttabindent}{1.5em}
+\setlength{\cftfignumwidth}{2.6em}
+\setlength{\cfttabnumwidth}{2.6em}
+\renewcommand{\cftdotsep}{2}
+\setcounter{tocdepth}{1}
+
+% ---------- Đầu trang, chân trang ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{tieude}\MakeUppercase{\hocphan}}
+\fancyhead[R]{\small\color{tieude}\tieudengan}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{}   % trang mở chương cũng giữ đầu trang như các trang khác
+
+% ---------- Tài liệu tham khảo ----------
+\makeatletter
+\renewenvironment{thebibliography}[1]
+  {\chapter*{\bfseries\bibname}\addcontentsline{toc}{chapter}{\bibname}%
+   \list{\@biblabel{\@arabic\c@enumiv}}%
+        {\settowidth\labelwidth{\@biblabel{#1}}%
+         \leftmargin\labelwidth \advance\leftmargin\labelsep
+         \setlength{\itemsep}{4pt}\setlength{\parsep}{0pt}%
+         \@openbib@code\usecounter{enumiv}\let\p@enumiv\@empty
+         \renewcommand\theenumiv{\@arabic\c@enumiv}}%
+   \sloppy\clubpenalty4000\@clubpenalty\clubpenalty\widowpenalty4000\sfcode`\.\@m}
+  {\def\@noitemerr{\@latex@warning{Empty `thebibliography' environment}}\endlist}
+\makeatother
+
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\hypersetup{pdftitle={Phát hiện giao dịch gian lận Bitcoin trên bộ dữ liệu Elliptic++},
+  pdfauthor={Nguyễn Ngọc Trường, Trương Mậu Anh}}
+
+% Tên gọi tiếng Việt cho các danh mục
+\gappto\captionsvietnamese{%
+  \renewcommand{\contentsname}{Mục lục}%
+  \renewcommand{\listtablename}{Danh mục bảng}%
+  \renewcommand{\listfigurename}{Danh mục hình vẽ}%
+  \renewcommand{\bibname}{Tài liệu tham khảo}%
+  \renewcommand{\chaptername}{Chương}%
+  \renewcommand{\appendixname}{Phụ lục}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\figurename}{Hình}}
+
+% ---------- Lệnh tiện dụng ----------
+\newcommand{\so}[1]{\textbf{#1}}             % nhấn mạnh con số
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4.5pt}
+\setlength{\emergencystretch}{2.5em}   % tránh dòng tràn lề khi có từ dài (tên cột, mã)
+
+\begin{document}
+
+\input{chapters/00_titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+\input{chapters/00_front}
+\begingroup\setstretch{1.15}
+\tableofcontents
+\clearpage\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+\clearpage\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01_intro}
+\input{chapters/02_data}
+\input{chapters/03_method}
+\input{chapters/04_results}
+\input{chapters/05_future}
+\input{chapters/06_conclusion}
+
+\input{chapters/07_references}
+
+\appendix
+\input{chapters/08_appendix}
+
+\end{document}
