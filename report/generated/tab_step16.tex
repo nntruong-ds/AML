@@ -1,0 +1,28 @@
+% Sinh tự động bởi tools/make_tables.py — không sửa tay.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Ngân sách · cách & Chiến lược & PR-AUC dev & PR-AUC trước drift & PR-AUC sau drift & \% khoảng cách được lấp & GD illicit tìm được (test) \\
+\midrule
+2\% · Chọn trên dev (bước 13) & Ngẫu nhiên & 0{,}884 & 0{,}925 & 0{,}083 & 2{,}822 & 24{,}3 \\
+2\% · Bất định (tốt nhất bước 13, nhìn đáp án) & Bất định & 0{,}820 & 0{,}927 & 0{,}196 & 21{,}226 & 80{,}3 \\
+2\% · Điểm cao nhất & Điểm cao nhất & 0{,}807 & 0{,}927 & 0{,}132 & 10{,}846 & 220{,}7 \\
+2\% · Trộn 80/20 & Trộn 80/20 & 0{,}809 & 0{,}925 & 0{,}109 & 7{,}038 & 189{,}3 \\
+2\% · Đổi khi báo động & Đổi khi báo động & 0{,}884 & 0{,}925 & 0{,}109 & 7{,}068 & 40 \\
+5\% · Chọn trên dev (bước 13) & Kết hợp & 0{,}924 & 0{,}928 & 0{,}283 & 35{,}292 & 296{,}3 \\
+5\% · Bất định (tốt nhất bước 13, nhìn đáp án) & Bất định & 0{,}818 & 0{,}931 & 0{,}459 & 63{,}838 & 176{,}3 \\
+5\% · Điểm cao nhất & Điểm cao nhất & 0{,}828 & 0{,}925 & 0{,}308 & 39{,}276 & 505{,}3 \\
+5\% · Trộn 80/20 & Trộn 80/20 & 0{,}825 & 0{,}924 & 0{,}272 & 33{,}442 & 451 \\
+5\% · Đổi khi báo động & Đổi khi báo động & 0{,}924 & 0{,}928 & 0{,}341 & 44{,}745 & 316{,}3 \\
+10\% · Chọn trên dev (bước 13) & Ngẫu nhiên & 0{,}951 & 0{,}929 & 0{,}156 & 14{,}730 & 106{,}7 \\
+10\% · Bất định (tốt nhất bước 13, nhìn đáp án) & Bất định & 0{,}858 & 0{,}932 & 0{,}543 & 77{,}449 & 305{,}3 \\
+10\% · Điểm cao nhất & Điểm cao nhất & 0{,}821 & 0{,}927 & 0{,}496 & 69{,}913 & 859 \\
+10\% · Trộn 80/20 & Trộn 80/20 & 0{,}825 & 0{,}927 & 0{,}514 & 72{,}797 & 801 \\
+10\% · Đổi khi báo động & Đổi khi báo động & 0{,}951 & 0{,}929 & 0{,}449 & 62{,}274 & 169 \\
+\bottomrule
+\end{tabular}
+\caption{Bước 16: trộn 80/20 và đổi sang "Bất định" khi bộ giám sát báo động, so với các chiến lược của bước 13.}
+\label{tab:gen-step16}
+\end{table}

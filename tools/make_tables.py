@@ -129,6 +129,51 @@ def main():
                                  'tab:gen-step15', index_name='Mô hình – cấu hình'))
         macros += [macro(f'TunedAdopted{m.capitalize()}', 'có' if v else 'không') for m, v in S['adopt'].items()]   # \TunedAdoptedXgb
 
+    words = {2: 'Two', 5: 'Five', 10: 'Ten'}
+    def count(v):                                                     # cột đếm (trung bình seed): số nguyên hoặc 1 chữ số lẻ; thiếu thì gạch ngang
+        return '--' if pd.isna(v) else str(int(v)) if float(v).is_integer() else num(float(v), 1)
+
+    # Bước 16: học chủ động thích nghi
+    if have('step16_summary_table.csv', 'step16_summary.json'):
+        t = pd.read_csv(out / 'step16_summary_table.csv')
+        t.index = t['Ngân sách'] + ' · ' + t['Cách']
+        t = t.drop(columns=['Ngân sách', 'Cách'])
+        t['GD illicit tìm được (test)'] = t['GD illicit tìm được (test)'].map(count)
+        save('tab_step16', table(t, 'Bước 16: trộn 80/20 và đổi sang "Bất định" khi bộ giám sát báo động, so với các chiến lược của bước 13.',
+                                 'tab:gen-step16', index_name='Ngân sách · cách'))
+        S = json.loads((out / 'step16_summary.json').read_text())
+        for pct, w in words.items():
+            for name, key in [('Switch', 'Đổi khi báo động'), ('Mix', 'Trộn 80/20')]:
+                if f'{key} · {pct}%' in S['late_pr_auc']:
+                    macros.append(macro(f'LatePrAuc{name}{w}', S['late_pr_auc'][f'{key} · {pct}%']))   # \LatePrAucSwitchFive
+
+    # Bước 17: conformal / ACI
+    if have('step17_summary.json'):
+        S = json.loads((out / 'step17_summary.json').read_text())
+        rows = {k: {'Recall test': v['Test (35–49)']['recall'], '% cảnh báo test': v['Test (35–49)']['tỉ lệ cảnh báo (%)'],
+                    'Recall sau drift': v['Test cuối (43–49)']['recall'], '% cảnh báo sau drift': v['Test cuối (43–49)']['tỉ lệ cảnh báo (%)'],
+                    'Precision sau drift': v['Test cuối (43–49)']['precision'], 'Recall TB theo step': S['step_recall_mean'][k]}
+                for k, v in S['test'].items()}
+        save('tab_step17', table(pd.DataFrame(rows).T, 'Bước 17: các cách đặt ngưỡng với mục tiêu recall 90\\% (\\% cảnh báo = phần trăm giao dịch bị gắn cờ).',
+                                 'tab:gen-step17', digits=3, index_name='Dòng điểm số · cách'))
+        for stream, name in [('XGB tĩnh', 'Static'), ('XGB online (d = 1)', 'Online')]:
+            late = S['test'][f'{stream} · ACI']['Test cuối (43–49)']
+            macros += [macro(f'AciRecallLate{name}', late['recall']), macro(f'AciAlertLate{name}', late['tỉ lệ cảnh báo (%)'], 1)]
+
+    # Bước 18: chính sách huấn luyện lại
+    if have('step18_summary_table.csv'):
+        t = pd.read_csv(out / 'step18_summary_table.csv', index_col=0)
+        t = t[['Số lần huấn luyện lại (15–49)', 'Độ trễ phản ứng (step)', 'PR-AUC Dev (20–34)', 'PR-AUC Test cuối (43–49)', 'F1 Test (35–49)']]
+        late = t['PR-AUC Test cuối (43–49)'].copy()
+        n_re = t['Số lần huấn luyện lại (15–49)'].copy()
+        for c in ['Số lần huấn luyện lại (15–49)', 'Độ trễ phản ứng (step)']:
+            t[c] = t[c].map(count)
+        save('tab_step18', table(t, 'Bước 18: số lần huấn luyện lại và hiệu năng của từng chính sách (trung bình các seed).',
+                                 'tab:gen-step18', index_name='Chính sách'))
+        for key, name in [('Mỗi step', 'EveryStep'), ('Định kỳ 3', 'PeriodicThree'), ('CBPE + dồn 5', 'CbpeBurst')]:
+            if key in t.index:
+                macros += [macro(f'RetrainLate{name}', late[key]), macro(f'RetrainCount{name}', float(n_re[key]), 1)]
+
     (gen / 'macros.tex').write_text('\n'.join(macros) + '\n', encoding='utf-8')
     print(f'Đã ghi {len(written)} bảng + macros.tex vào {gen.relative_to(ROOT)}: {written}')
 

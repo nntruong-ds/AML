@@ -10,6 +10,9 @@ chứa báo cáo LaTeX.
 pip install -r requirements.txt
 ```
 
+Với Python 3.10, thư viện `river` (bước 18) chỉ có bản dựng sẵn tới phiên bản 0.22.0; bản mới hơn phải biên dịch bằng Rust.
+Nếu `pip` báo lỗi khi dựng `river`, dùng `pip install -r requirements-lock.txt` (đã khoá `river==0.22.0`).
+
 Dữ liệu (khoảng 670 MB) được tải tự động từ GitHub của nhóm tác giả Elliptic++ ở bước đầu tiên
 (`steps/s01_eda.py`). Nếu máy không có mạng, đặt sẵn 3 tệp `txs_features.csv`, `txs_classes.csv`,
 `txs_edgelist.csv` vào `data/raw/`. Nếu đã có bản Parquet thì chỉ cần `data/txs_features.parquet` cùng
@@ -26,7 +29,7 @@ python run_all.py --only s04 s05  # chỉ chạy vài bước
 python steps/s04_rf_baseline.py   # chạy riêng một bước
 ```
 
-Log của từng bước nằm ở `outputs/logs/`. Các bước nặng (6–9, 11, 13) lưu cache dạng `.pkl` trong `outputs/`:
+Log của từng bước nằm ở `outputs/logs/`. Các bước nặng (6–9, 11, 13, 15, 16, 18) lưu cache dạng `.pkl` trong `outputs/`:
 chạy lại sẽ dùng kết quả đã lưu. Mỗi cache có một tệp dấu vân tay `*.pkl.fp` (mã băm của mã nguồn bước đó,
 `elliptic_utils.py`, dữ liệu đã xử lý, công thức / cache của bước trước, phiên bản thư viện và chế độ chạy). Khi bất kỳ thứ gì
 trong đó đổi, cache **tự bị bỏ qua và tính lại**, theo cùng ý tưởng `deps` của DVC nhưng không thêm thư viện. Cache cũ không có
@@ -67,6 +70,9 @@ label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi 
 | `steps/s13_active_learning.py` | 13 | *(mới)* Học chủ động: mỗi step chỉ điều tra k% giao dịch (2/5/10%) theo 4 chiến lược, chọn chiến lược trên dev; đo phần lợi ích của "toàn bộ nhãn" lấy lại được sau drift | `step13_*`, hình 24 |
 | `steps/s14_shap_drift.py` | 14 | *(mới)* TreeSHAP của XGBoost: đặc trưng nào làm gian lận sau drift "trông hợp pháp", SHAP của loss theo step, explanation shift, hồ sơ SHAP của ca HARD | `step14_*`, hình 25–26 |
 | `steps/s15_hyperparam_tuning.py` | 15 | *(mới)* Optuna (TPE + MedianPruner) tinh chỉnh XGB và RF trên 3 fold dev, lần thử đầu là cấu hình mặc định; áp quy tắc +0,005 với 5 seed, báo cáo test trước/sau drift. Không đổi các bước 6–14 | `step15_*`, hình 27 |
+| `steps/s16_adaptive_active_learning.py` | 16 | *(mới)* Học chủ động thích nghi: trộn 80/20 (điểm cao + bất định) và đổi sang "Bất định" khi bộ giám sát không cần nhãn báo động; dùng lại kết quả bước 13 | `step16_*`, hình 28 |
+| `steps/s17_conformal_recall.py` | 17 | *(mới)* Ngưỡng có cam kết recall 90%: conformal theo lớp (tĩnh, cuộn) và conformal thích nghi ACI; đo cái giá bằng % giao dịch bị cảnh báo. Không huấn luyện thêm | `step17_*`, hình 29 |
+| `steps/s18_retrain_triggers.py` | 18 | *(mới)* Khi nào huấn luyện lại: mỗi step, định kỳ 3/5, ADWIN, Page-Hinkley (`river`), CBPE, và biến thể "dồn 5" sau báo động | `step18_*`, hình 30 |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
 | `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
 
@@ -83,8 +89,8 @@ trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng n
 
 ## Kết quả lần chạy đầy đủ (12/2026)
 
-Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12 và 15, 3 seed cho bước 13–14). Phần "Đọc kết quả" trong các
-bước 8–15 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
+Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12, 15, 17, 18; 3 seed cho bước 13, 14, 16). Phần "Đọc kết quả" trong các
+bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
 
 | Câu hỏi | Kết quả |
 |---|---|
@@ -96,6 +102,9 @@ bước 8–15 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 | Học chủ động (bước 13) | "Bất định" tốt nhất sau drift (10% ngân sách: 77% khoảng cách), nhưng dev chọn "Ngẫu nhiên" (chỉ 15%): chiến lược tốt nhất phụ thuộc kiểu drift |
 | SHAP (bước 14) | Margin illicit +5,8 → −6,4 sau drift; `size` lật dấu (Δφ −3,1); explanation shift AUC 0,97 (illicit) so với 0,64 (licit) |
 | Optuna (bước 15) | XGB: +0,003 dev, giữ mặc định. RF: +0,005 (chủ yếu nhờ 289 cây thay vì 50), F1 test 0,821 → 0,828. Sau drift không cấu hình nào cứu được |
+| Học chủ động thích nghi (bước 16) | Bộ giám sát không cần nhãn báo đúng 43–48 (9/9 lần), báo nhầm ở dev 2/9 lần. Đổi sang "Bất định" khi báo động: 10% ngân sách lấp 62% khoảng cách (so với 15% của chiến lược dev chọn). Trộn 80/20 ở 10%: PR-AUC sau drift 0,51 mà vẫn bắt 93% số gian lận của "Điểm cao nhất" |
+| Conformal / ACI, mục tiêu recall 90% (bước 17) | Conformal tĩnh vỡ sau drift (recall 0,05). Mô hình tĩnh + ACI: recall sau drift 0,77 nhưng gắn cờ 29% giao dịch. Mô hình online + ACI: recall 0,91 với khoảng 10% cảnh báo |
+| Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần |
 
 ## Đối chiếu với các dự án và nghiên cứu liên quan
 
@@ -121,7 +130,7 @@ lấy từ lần chạy đầy đủ của các notebook gốc.
 **Số liệu sinh tự động.** Sau `python run_all.py`, chạy `python tools/make_tables.py` để ghi các bảng và `macros.tex` vào
 `report/generated/`. Trong báo cáo dùng `\input{generated/macros}` một lần, rồi `\input{generated/tab_step13}`... hoặc macro trong
 câu văn (`\LatePrAucFull`, `\ShiftAucIllicit`...). Theo mô hình "paper tables generated from code" của showyourwork!: chạy lại quy trình là
-báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12, 13, 14, 15; các bảng cũ trong chương 4 vẫn gõ tay.
+báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12–18; các bảng cũ trong chương 4 vẫn gõ tay.
 
 ## Lưu ý về `elliptic_utils.py`
 
