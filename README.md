@@ -81,6 +81,22 @@ RF không xử lý + 0,5; LR SMOTE + "F1 từng fold"; MLP không xử lý + 0,5
 λ^a qua `U.fit_predict(..., sample_weight=w)`. Trọng số được chuẩn hóa về trung bình 1 và đi qua SMOTE: mẫu nhân tạo nhận
 trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng nhận trọng số. Số liệu bước 9 trong báo cáo là của phiên bản cũ.
 
+## Kết quả lần chạy đầy đủ (12/2026)
+
+Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12 và 15, 3 seed cho bước 13–14). Phần "Đọc kết quả" trong các
+bước 8–15 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
+
+| Câu hỏi | Kết quả |
+|---|---|
+| Công thức bước 6 | XGB + SMOTE, ngưỡng 0,5 (PR-AUC dev 0,951); RF không xử lý, 0,5 (0,939): như báo cáo |
+| Tĩnh, sau drift (43–49) | XGB: F1 0,036, PR-AUC 0,065 |
+| Online d = 1 (bước 9, 5 seed) | F1 sau drift 0,534, PR-AUC 0,711; d = 3: 0,309; d = 5: 0,267 |
+| Decay bằng trọng số (bước 9) | Ngang cửa sổ mở rộng (λ = 0,8: −0,0004), không còn thiệt như bản lấy mẫu (−0,010); vẫn giữ mở rộng |
+| EM chỉnh theo tỉ lệ illicit (bước 12) | Không được chọn (F1 dev −0,014); sau drift EM về 0, CBPE báo động vì mô hình ngừng cảnh báo |
+| Học chủ động (bước 13) | "Bất định" tốt nhất sau drift (10% ngân sách: 77% khoảng cách), nhưng dev chọn "Ngẫu nhiên" (chỉ 15%): chiến lược tốt nhất phụ thuộc kiểu drift |
+| SHAP (bước 14) | Margin illicit +5,8 → −6,4 sau drift; `size` lật dấu (Δφ −3,1); explanation shift AUC 0,97 (illicit) so với 0,64 (licit) |
+| Optuna (bước 15) | XGB: +0,003 dev, giữ mặc định. RF: +0,005 (chủ yếu nhờ 289 cây thay vì 50), F1 test 0,821 → 0,828. Sau drift không cấu hình nào cứu được |
+
 ## Đối chiếu với các dự án và nghiên cứu liên quan
 
 | Nguồn | Điểm chính | Dự án này |
@@ -105,7 +121,7 @@ lấy từ lần chạy đầy đủ của các notebook gốc.
 **Số liệu sinh tự động.** Sau `python run_all.py`, chạy `python tools/make_tables.py` để ghi các bảng và `macros.tex` vào
 `report/generated/`. Trong báo cáo dùng `\input{generated/macros}` một lần, rồi `\input{generated/tab_step13}`... hoặc macro trong
 câu văn (`\LatePrAucFull`, `\ShiftAucIllicit`...). Theo mô hình "paper tables generated from code" của showyourwork!: chạy lại quy trình là
-báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12, 13, 14; các bảng cũ trong chương 4 vẫn gõ tay.
+báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12, 13, 14, 15; các bảng cũ trong chương 4 vẫn gõ tay.
 
 ## Lưu ý về `elliptic_utils.py`
 

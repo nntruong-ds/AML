@@ -104,8 +104,8 @@ plt.tight_layout(); plt.savefig(OUT / 'fig20_cases_by_step.png', bbox_inches='ti
 # - Bài báo có ít ca EASY hơn nhiều vì dùng thêm LSTM, một mô hình rất yếu (recall khoảng 0,22). Khi một mô hình yếu tham gia, hiếm có ca nào "mọi mô hình đều đúng".
 #
 # **Ca HARD phân bố rất khác nhau giữa các giai đoạn:**
-# - **Dev (20–34):** 9,4% ca illicit là HARD, tập trung ở vài step. Riêng **step 24 có 94 ca HARD**, khoảng một nửa số HARD của dev.
-# - **Test trước drift:** 11,4% là HARD, tập trung ở step 40 và 42.
+# - **Dev (20–34):** 9,3% ca illicit là HARD, tập trung ở vài step. Riêng **step 24 có 96 ca HARD**, khoảng một nửa số HARD của dev.
+# - **Test trước drift:** 11,8% là HARD, tập trung ở step 40 và 42.
 # - **Test sau drift: 96% là HARD** (162/169). Gần như mọi giao dịch gian lận sau step 43 đều bị **mọi** mô hình tĩnh bỏ sót.
 #
 # Như vậy có **hai loại ca HARD**:
@@ -177,10 +177,10 @@ print(f'Số ca HARD trên test: {len(H)}'); display(cause.to_frame('% ca HARD (
 
 # %% [markdown]
 # ### Đọc kết quả 11.2
-# **(a) Kiểu gian lận mới là nguyên nhân chính: 97,7% ca HARD trên test** có láng giềng (theo feature) trong train chủ yếu là licit. Tỉ lệ illicit trong láng giềng của ca HARD chỉ 4–11%, so với khoảng 89% ở ca EASY. Nói cách khác, ca HARD **trông giống hệt giao dịch hợp pháp** trong quá khứ. Chỉ **2,3%** ca HARD "giống gian lận đã biết mà vẫn bị bỏ sót"; đây là nhóm nghi nhiễu nhãn hoặc ca biên, rất nhỏ.
+# **(a) Kiểu gian lận mới là nguyên nhân chính: 98,1% ca HARD trên test** có láng giềng (theo feature) trong train chủ yếu là licit. Tỉ lệ illicit trong láng giềng của ca HARD chỉ 4–11%, so với khoảng 89% ở ca EASY. Nói cách khác, ca HARD **trông giống hệt giao dịch hợp pháp** trong quá khứ. Chỉ **2,3%** ca HARD "giống gian lận đã biết mà vẫn bị bỏ sót"; đây là nhóm nghi nhiễu nhãn hoặc ca biên, rất nhỏ.
 #
 # **(b) Ca HARD đi thành cụm trong đồ thị, nhưng cả cụm cùng bị bỏ sót.**
-# - Ở dev, **92% ca HARD có hàng xóm illicit**; trước drift ở test là 65%; sau drift là 23%.
+# - Ở dev, **91% ca HARD có hàng xóm illicit**; trước drift ở test là 65%; sau drift là 23%.
 # - Nhưng các hàng xóm illicit đó **gần như cũng không bị phát hiện** (dev 15%, test trước drift 3%, sau drift 0%). Đây là các **"đường dây" gian lận**: một nhóm giao dịch liên kết, cùng một kiểu mới, cùng bị bỏ sót.
 # - Hệ quả: **lan truyền điểm qua hàng xóm sẽ không giúp được**, vì không có hàng xóm nào bị gắn cờ để lan truyền. Mục 11.3 xác nhận điều này.
 #
@@ -260,13 +260,13 @@ plt.tight_layout(); plt.savefig(OUT / 'fig21_hard_rescue_tabular.png', bbox_inch
 # ### Đọc kết quả 11.3
 # **Trên dev, không cách cứu tĩnh nào đạt quy tắc:**
 # - **Isolation Forest** không bắt được giao dịch gian lận nào trong top 5% (đúng như chẩn đoán 11.2c).
-# - **XGB + bất thường** tăng recall trên HARD (+0,087) nhưng làm **recall chung giảm 0,05**, vượt mức cho phép 0,01. Cứu được vài ca khó nhưng bỏ sót nhiều ca dễ hơn.
+# - **XGB + bất thường** tăng recall trên HARD (+0,139) nhưng làm **recall chung giảm 0,05**, vượt mức cho phép 0,01. Cứu được vài ca khó nhưng bỏ sót nhiều ca dễ hơn.
 # - **Hàng xóm (max)** và **XGB + hàng xóm** không giúp, đúng như chẩn đoán 11.2b: hàng xóm của ca HARD cũng không bị phát hiện.
 #
 # **Trên test, kết quả xác nhận dev:**
-# - **XGB online d = 1 là cách duy nhất cứu được nhiều ca HARD: 35% tổng số, và 58% ca HARD sau drift.** Đồng thời recall chung tăng (0,43 → 0,50) và precision tăng (0,56 → 0,66). Không phải đánh đổi gì.
+# - **XGB online d = 1 là cách duy nhất cứu được nhiều ca HARD: 36% tổng số, và 60% ca HARD sau drift.** Đồng thời recall chung tăng (0,43 → 0,51) và precision tăng (0,57 → 0,67). Không phải đánh đổi gì.
 # - Với d = 5 (nhãn chậm 10 tuần) vẫn cứu được **42% ca HARD sau drift**.
-# - **XGB + bất thường** cứu thêm khoảng 10% ca HARD nhưng **recall chung giảm một nửa** (0,43 → 0,22), không đáng.
+# - **XGB + bất thường** cứu thêm khoảng 5% ca HARD (recall HARD 0,06 → 0,11) nhưng **recall chung giảm một nửa** (0,43 → 0,23), không đáng.
 #
 # **Lưu ý:** cập nhật online **không cứu được ca HARD nào trước drift** (0/104). Những ca này không phải kiểu mới xuất hiện từ một thời điểm, mà là các cụm gian lận trông hợp pháp **ngay từ đầu**. Thêm nhãn của các step trước không giúp nhận ra chúng.
 
@@ -291,8 +291,8 @@ print(f"Còn lại {len(rem)} / {len(hard_test)} ca HARD. Trong đó: {100 * (re
 # %% [markdown]
 # ### Đọc kết quả 11.4
 # **Còn 172/266 ca HARD chưa cứu được**, chia làm hai nhóm:
-# 1. **60% nằm trước drift** (step 37, 40, 42…): các cụm gian lận "trông hợp pháp" mà cả mô hình tĩnh lẫn online đều không nhận ra.
-# 2. **Khoảng 39% nằm sau drift**, phần lớn ở step 49 (32 ca) và 48 (13 ca). Đây là nơi mô hình online đang trong quá trình học kiểu mới.
+# 1. **62% nằm trước drift** (step 37, 40, 42…): các cụm gian lận "trông hợp pháp" mà cả mô hình tĩnh lẫn online đều không nhận ra.
+# 2. **Khoảng 38% nằm sau drift**, phần lớn ở step 49 (32 ca) và 48 (13 ca). Đây là nơi mô hình online đang trong quá trình học kiểu mới.
 #
 # 98% ca còn lại **trông như giao dịch hợp pháp** theo feature, và khoảng một nửa có hàng xóm illicit.
 #
@@ -309,10 +309,10 @@ print('Đã lưu step11_cases.csv và step11_rescue_results.csv')
 # ## Tổng kết bước 11
 # | Câu hỏi | Kết luận |
 # |---|---|
-# | Có bao nhiêu ca HARD? | 266 trên test (24,6% gian lận), gần bài báo (243). **96% gian lận sau drift là HARD** |
+# | Có bao nhiêu ca HARD? | 270 trên test (24,9% gian lận), gần bài báo (243). **96% gian lận sau drift là HARD** |
 # | Nguyên nhân chính? | **Kiểu gian lận mới / trông hợp pháp (98%)**. Nhiễu nhãn chỉ khoảng 2% |
 # | Ca HARD có đặc điểm gì? | **Đi thành cụm** trong đồ thị (đường dây gian lận), và **cả cụm cùng bị bỏ sót**. Gian lận còn **ít bất thường** hơn giao dịch hợp pháp |
-# | Cách nào cứu được? | **Chỉ cập nhật online**: cứu 35% ca HARD, **58% ca HARD sau drift**, đồng thời tăng cả recall chung và precision |
+# | Cách nào cứu được? | **Chỉ cập nhật online**: cứu 36% ca HARD, **60% ca HARD sau drift**, đồng thời tăng cả recall chung và precision |
 # | Cách nào không cứu được? | Isolation Forest (0%); lan truyền điểm qua hàng xóm (hàng xóm cũng bị bỏ sót); kết hợp với bất thường (cứu thêm ít, mất nhiều ca dễ) |
 # | Còn lại gì? | 172 ca, chủ yếu là các cụm gian lận "trông hợp pháp" trước drift. Hướng tiếp theo: **GNN học hình dạng cụm** và **gom cụm ví** |
 #
@@ -331,13 +331,13 @@ print('Đã lưu step11_cases.csv và step11_rescue_results.csv')
 # | 6 | Lệch nhãn | Cải thiện nhỏ (XGB + SMOTE: F1 0,794 → 0,814); **ngưỡng chọn trên val bị lệch** do label shift |
 # | 7 | Chọn đặc trưng | Không cải thiện đo được; loại bỏ mạnh tay làm giảm precision; giữ đủ 183 feature (kết quả âm tính) |
 # | 8A | Mô hình + ensemble | XGB được chọn (F1 0,814); ensemble 0,828; self-training trên unknown không giúp |
-# | 9 | Thích nghi drift | **Cập nhật online: F1 sau drift 0,04 → 0,54, PR-AUC 0,07 → 0,71**; hiệu quả giảm khi nhãn đến chậm |
+# | 9 | Thích nghi drift | **Cập nhật online: F1 sau drift 0,04 → 0,53, PR-AUC 0,07 → 0,71**; hiệu quả giảm khi nhãn đến chậm |
 # | 10 | Đánh giá tổng hợp | F1 gộp (0,81) che giấu thất bại khoảng 3 tháng (TB theo step 0,56); các cải thiện chính có ý nghĩa thống kê |
-# | 11 | Ca HARD | 98% là kiểu gian lận mới; ca HARD đi thành cụm; chỉ online cứu được (58% ca HARD sau drift) |
+# | 11 | Ca HARD | 98% là kiểu gian lận mới; ca HARD đi thành cụm; chỉ online cứu được (60% ca HARD sau drift) |
 #
 # **Thông điệp tổng thể:** trên Elliptic++, các tinh chỉnh kinh điển (xử lý lệch nhãn, chọn đặc trưng, chọn mô hình, ensemble) chỉ thay đổi kết quả khoảng 0,01–0,02 F1. Thách thức thật là **concept drift**, và biện pháp hiệu quả nhất là **cập nhật mô hình bằng nhãn mới**, với tốc độ có nhãn là yếu tố quyết định.
 #
 # **Phần còn lại của dự án:**
-# 1. **Bước 8 phần B — GNN/ADGNN:** so với mốc XGB (F1 tĩnh 0,814; online 0,869). Bước 11 cho thấy ca HARD đi thành cụm, nên đây là hướng có lý do để kỳ vọng, nhưng cần học được hình dạng cụm.
+# 1. **Bước 8 phần B — GNN/ADGNN:** so với mốc XGB (F1 tĩnh 0,813; online 0,868). Bước 11 cho thấy ca HARD đi thành cụm, nên đây là hướng có lý do để kỳ vọng, nhưng cần học được hình dạng cụm.
 # 2. **Tập dữ liệu ví (actors):** chạy lại cùng quy trình bước 0–11; thêm gom cụm ví như một nguồn tín hiệu.
 # 3. **Viết báo cáo:** các bảng `step10_summary_table.csv`, `step11_cases.csv` và các hình `fig1`–`fig21` đã sẵn sàng.

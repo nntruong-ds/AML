@@ -278,20 +278,20 @@ plt.tight_layout(); plt.savefig(OUT / 'fig16_models_by_step.png', bbox_inches='t
 # **1. Mô hình được chọn theo quy tắc: XGB** (SMOTE, ngưỡng 0,5).
 # - XGB có PR-AUC dev cao nhất (0,951).
 # - Các ensemble RF+XGB và RF+MLP+XGB kém hơn không quá 0,005, nên theo quy tắc ưu tiên mô hình đơn giản, XGB được chọn.
-# - Kết quả test: F1 0,814 ± 0,003; PR-AUC 0,814 (cao nhất trong mọi mô hình).
+# - Kết quả test: F1 0,813 ± 0,003; PR-AUC 0,815 (cao nhất trong mọi mô hình).
 #
 # **2. Ensemble tốt nhất trên test nhỉnh hơn XGB một chút nhưng không được chọn.**
-# - RF+MLP+XGB và RF+XGB (bỏ phiếu cứng) đạt F1 khoảng 0,827–0,828, cao hơn XGB khoảng 0,013.
+# - RF+MLP+XGB và RF+XGB (bỏ phiếu cứng) đạt F1 khoảng 0,829–0,830, cao hơn XGB khoảng 0,016.
 # - Dữ liệu phát triển không cho thấy lợi thế này (PR-AUC dev còn thấp hơn XGB), nên quy tắc không chọn chúng. Đây là cách làm đúng: nếu chọn theo test thì kết quả sẽ lạc quan giả tạo.
-# - Chênh lệch 0,013 F1 cũng rất nhỏ so với vấn đề lớn ở test cuối (F1 khoảng 0,03 cho mọi mô hình).
+# - Chênh lệch 0,016 F1 cũng rất nhỏ so với vấn đề lớn ở test cuối (F1 khoảng 0,03 cho mọi mô hình).
 #
 # **3. Bỏ phiếu cứng tốt hơn hoặc ngang trung bình xác suất** ở hầu hết tổ hợp.
-# - Rõ nhất là MLP+XGB: 0,779 so với 0,748.
+# - Rõ nhất là MLP+XGB: 0,783 so với 0,745.
 # - Lý do: bỏ phiếu cứng 2 mô hình yêu cầu **cả hai cùng báo**, nên giảm báo động nhầm, tăng precision (khoảng 0,97–0,98). Trong bối cảnh test có ít gian lận hơn val, tính "khó tính" này có lợi. Đây là cùng cơ chế label shift đã gặp ở bước 6–7.
 #
 # **4. So với bài báo:**
-# - Tái hiện **khớp** với RF (0,820 so với 0,828; khác biệt do bài báo chạy 1 lần) và các ensemble chứa RF (chênh ≤ 0,007).
-# - **Tốt hơn rõ** với XGB (+0,060), MLP (+0,025), LR (+0,043) và MLP+XGB (+0,040). Nguyên nhân: tiền xử lý log ở bước 3 (giúp LR và MLP), SMOTE (giúp XGB), và khác phiên bản thư viện XGBoost.
+# - Tái hiện **khớp** với RF (0,821 so với 0,828; khác biệt do bài báo chạy 1 lần) và các ensemble chứa RF (chênh ≤ 0,011).
+# - **Tốt hơn rõ** với XGB (+0,059), MLP (+0,025), LR (+0,044) và MLP+XGB (+0,044). Nguyên nhân: tiền xử lý log ở bước 3 (giúp LR và MLP), SMOTE (giúp XGB), và khác phiên bản thư viện XGBoost.
 #
 # **5. Theo step (hình):** mọi mô hình đều đạt tốt ở step 35–42 và **cùng sụp ở step 43–49**. Không mô hình dạng bảng nào, đơn hay ensemble, vượt qua được concept drift. Thứ tự giữa các mô hình chỉ có ý nghĩa ở test đầu: RF ≈ XGB > MLP > LR.
 

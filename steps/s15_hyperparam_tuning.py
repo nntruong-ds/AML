@@ -219,13 +219,15 @@ summary = {'n_trials': N_TRIALS, 'adopt': ADOPT,
 print('Đã lưu step15_results.csv, step15_trials_*.csv, step15_best_params.json, step15_summary.json, fig27')
 
 # %% [markdown]
-# ### Đọc kết quả 15 (chế độ nhanh: 8 lần thử XGB, 5 lần thử RF, 1 seed; cần xác nhận bằng lần chạy đầy đủ)
-# - **Cấu hình mặc định đã gần trần trên dev.** Cấu hình tốt nhất của Optuna chỉ hơn mặc định +0,0005 PR-AUC dev với XGB và +0,004 với RF,
-#   đều dưới mức 0,005, nên **giữ cấu hình mặc định**. Các con số ở bước 6–14 không bị kìm bởi việc thiếu tinh chỉnh.
-# - **Test xác nhận điều đó:** trước drift, hai cấu hình chênh nhau dưới 0,01 PR-AUC. **Sau drift, cấu hình Optuna không cứu được gì**
-#   (XGB 0,053, RF 0,034, so với mặc định 0,068 và 0,038). Tinh chỉnh tối ưu cho phân phối cũ, nên không thể bù cho concept drift: chỉ có nhãn mới
-#   (bước 9, 13) làm được việc đó.
-# - **Với RF, `min_samples_leaf` quan trọng nhất** (lá lớn hơn làm xác suất mượt hơn). Với XGB, mức quan trọng chia đều giữa các tham số điều chuẩn:
-#   bề mặt mục tiêu gần như phẳng quanh mặc định.
+# ### Đọc kết quả 15 (lần chạy đầy đủ: 60 lần thử XGB, 30 lần thử RF; đánh giá lại với 5 seed)
+# - **XGB: mặc định đã gần trần.** Cấu hình tốt nhất của Optuna chỉ hơn +0,0026 PR-AUC dev (0,9536 so với 0,9510), dưới mức 0,005, nên **giữ mặc
+#   định**. Trên test hai cấu hình gần như trùng (F1 0,812 so với 0,813).
+# - **RF: được chấp nhận, nhưng vừa chạm ngưỡng** (+0,0050: 0,9443 so với 0,9393). Gần như toàn bộ lợi ích đến từ **số cây** (mức quan trọng
+#   fANOVA 0,95; tốt nhất 289 cây so với 50 cây của bài báo): 50 cây là hơi ít để trung bình hóa. Trên test, F1 tăng nhẹ 0,821 → 0,828. RF đã
+#   tinh chỉnh **vẫn kém XGB** trên dev (0,944 so với 0,951), nên lựa chọn mô hình chính ở bước 8 không đổi. Các bước 6–14 vẫn dùng RF 50 cây
+#   để giữ so sánh với bài báo; ``step15_best_params.json`` ghi cấu hình mới nếu muốn dùng.
+# - **Sau drift, tinh chỉnh không cứu được gì** ở cả hai mô hình (PR-AUC test cuối: XGB 0,059 so với 0,065; RF 0,044 so với 0,042). Tinh chỉnh tối ưu
+#   cho phân phối cũ, nên không thể bù cho concept drift: chỉ có nhãn mới (bước 9, 13) làm được việc đó.
+# - Chế độ nhanh (8 và 5 lần thử, 1 seed) cho cùng kết luận về drift, nhưng chưa tìm đủ sâu để RF vượt ngưỡng (+0,004).
 #
 # **Thông điệp cho báo cáo:** tinh chỉnh siêu tham số là kiểm tra độ vững (robustness check) cho kết luận chính, không phải nguồn cải thiện.

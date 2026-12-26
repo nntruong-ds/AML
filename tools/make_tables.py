@@ -117,6 +117,18 @@ def main():
         macros += [macro('MarginIllicitBefore', m['Test trước drift (35–42)'], 1), macro('MarginIllicitAfter', m['Test sau drift (43–49)'], 1),
                    macro('ShiftAucIllicit', sh.loc['Illicit', 'AUC trên vector SHAP']), macro('ShiftAucLicit', sh.loc['Licit', 'AUC trên vector SHAP'])]
 
+    # Bước 15: tinh chỉnh siêu tham số
+    if have('step15_summary.json'):
+        S = json.loads((out / 'step15_summary.json').read_text())
+        rows = {}
+        for k, dev in S['dev_pr_auc'].items():
+            te = S['test'][k]
+            rows[k] = {'PR-AUC dev': dev, 'F1 test': te['Test (35–49)']['f1'], 'F1 trước drift': te['Test đầu (35–42)']['f1'],
+                       'PR-AUC sau drift': te['Test cuối (43–49)']['pr_auc']}
+        save('tab_step15', table(pd.DataFrame(rows).T, 'Bước 15: cấu hình mặc định và cấu hình Optuna (5 seed; test chỉ để báo cáo).',
+                                 'tab:gen-step15', index_name='Mô hình – cấu hình'))
+        macros += [macro(f'TunedAdopted{m.capitalize()}', 'có' if v else 'không') for m, v in S['adopt'].items()]   # \TunedAdoptedXgb
+
     (gen / 'macros.tex').write_text('\n'.join(macros) + '\n', encoding='utf-8')
     print(f'Đã ghi {len(written)} bảng + macros.tex vào {gen.relative_to(ROOT)}: {written}')
 

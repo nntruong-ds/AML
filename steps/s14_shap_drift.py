@@ -111,12 +111,12 @@ plt.tight_layout(); plt.savefig(OUT / 'fig25_shap_periods.png', bbox_inches='tig
 # "nhìn" những đặc trưng đó nhưng giá trị của chúng ở gian lận kiểu mới giống licit, khớp với KS ở bước 5. Hình phải chỉ ra những đặc trưng
 # chịu trách nhiệm chính cho việc bỏ sót.
 #
-# Lần chạy kiểm tra (chế độ nhanh, 1 seed):
+# Lần chạy đầy đủ (3 seed; chế độ nhanh cho kết quả gần như trùng):
 #
-# - Margin trung bình của illicit: +9,1 (train) → +5,9 (trước drift) → **−6,3 (sau drift)**: mô hình tự tin gắn nhãn licit. Licit gần như không đổi
-#   (−10,8 → −8,8).
-# - Tổng |φ| của illicit **không giảm** (16,8 → 17,5 → 17,8): mô hình vẫn dùng đúng các đặc trưng cũ, chỉ có **dấu** đóng góp bị lật.
-# - `size` là thủ phạm lớn nhất: φ từ +2,0 thành −1,3 (Δ −3,3, gấp 4 lần đặc trưng kế tiếp), rồi tới L58, L53, L52, L90. Khớp với bước 1
+# - Margin trung bình của illicit: +9,2 (train) → +5,8 (trước drift) → **−6,4 (sau drift)**: mô hình tự tin gắn nhãn licit. Licit gần như không đổi
+#   (−10,7 → −8,7).
+# - Tổng |φ| của illicit **không giảm** (16,0 → 16,5 → 16,8): mô hình vẫn dùng đúng các đặc trưng cũ, chỉ có **dấu** đóng góp bị lật.
+# - `size` là thủ phạm lớn nhất: φ từ +2,1 (trước drift) thành −1,1 (Δ −3,1, gấp gần 4 lần đặc trưng kế tiếp), rồi tới L58, L53, L8, L52. Khớp với bước 1
 #   (mức tách biệt của `size` và L53 đổi dấu ở test cuối) và bước 5.
 
 # %% [markdown]
@@ -155,12 +155,12 @@ display(SHIFT.round(3))
 # và nằm đúng trên những hướng mô hình dùng để quyết định, tức concept drift chứ không chỉ covariate shift. So với đặc trưng thô: đặc trưng thô
 # chứa cả các thay đổi mô hình không quan tâm (ví dụ các feature "đồng hồ" ở bước 5), nên AUC thô cao không có nghĩa là mô hình bị ảnh hưởng.
 #
-# Lần chạy kiểm tra (chế độ nhanh): đặc trưng thô tách được trước/sau drift gần như hoàn hảo ở **cả hai lớp** (AUC 0,99 và 0,999), nên giám sát
-# phân phối đặc trưng không biết lớp nào đáng lo. Vector SHAP thì khác hẳn: **illicit 0,98 nhưng licit chỉ 0,63**. Thay đổi mà mô hình
+# Lần chạy đầy đủ: đặc trưng thô tách được trước/sau drift gần như hoàn hảo ở **cả hai lớp** (AUC 0,99 và 0,999), nên giám sát
+# phân phối đặc trưng không biết lớp nào đáng lo. Vector SHAP thì khác hẳn: **illicit 0,97 nhưng licit chỉ 0,64**. Thay đổi mà mô hình
 # "cảm nhận" được tập trung ở lớp gian lận, đúng định nghĩa concept drift. Lưu ý: tách SHAP theo lớp cần biết nhãn, nên đây là công cụ chẩn đoán
 # sau khi có nhãn, không phải chuông báo không cần nhãn.
 #
-# Ở mục 14.2, phần loss tăng tập trung ở step 47–49 (số illicit ở 43–46 rất ít), dẫn đầu vẫn là `size`, L8, L58, L52.
+# Ở mục 14.2, phần loss tăng tập trung ở step 47–49 (số illicit ở 43–46 rất ít), dẫn đầu vẫn là `size`, L58, L8, L52.
 
 # %% [markdown]
 # ## 14.4 Ca HARD (bước 11) nhìn qua SHAP
@@ -180,7 +180,7 @@ else:
     hard = None; print('Chưa có step11_cases.csv — bỏ qua mục này.')
 
 # %% [markdown]
-# **Cách đọc:** lần chạy kiểm tra cho thấy ca HARD có hồ sơ SHAP giống hệt giao dịch illicit sau drift (`size` −1,2; L58 −0,6; L52 −0,5), trong khi
+# **Cách đọc:** lần chạy đầy đủ cho thấy ca HARD có hồ sơ SHAP giống hệt giao dịch illicit sau drift (`size` −1,0; L58 −0,6; L53 −0,3), trong khi
 # EASY và AVERAGE giống illicit trong train. Ca HARD chính là "gian lận kiểu mới" theo đúng những đặc trưng mô hình dựa vào.
 
 # %%

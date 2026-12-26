@@ -180,25 +180,28 @@ print('Đã lưu step13_results.csv, step13_summary_table.csv, step13_summary.js
 # của việc có toàn bộ nhãn sau drift. Đây là con số trả lời trực tiếp câu hỏi vận hành "cần bao nhiêu điều tra viên". Cột "GD illicit tìm được"
 # là lợi ích phụ: chiến lược điều tra cảnh báo vừa tạo nhãn, vừa trực tiếp chặn được gian lận.
 #
-# **Lần chạy kiểm tra (chế độ nhanh, 1 seed; cần xác nhận bằng chế độ đầy đủ 3 seed):**
+# **Lần chạy đầy đủ (3 seed):**
 #
 # | Ngân sách | Chiến lược chọn trên dev | PR-AUC sau drift | % khoảng cách được lấp | Chiến lược tốt nhất trên test (nhìn đáp án) |
 # |---|---|---|---|---|
-# | 2% | Ngẫu nhiên | 0,09 | 4% | Bất định 0,30 |
-# | 5% | Kết hợp | 0,32 | 40% | Bất định 0,47 |
-# | 10% | Bất định | 0,58 | **81%** | Bất định 0,58 |
+# | 2% | Ngẫu nhiên | 0,08 | 3% | Bất định 0,20 (21%) |
+# | 5% | Kết hợp | 0,28 | 35% | Bất định 0,46 (64%) |
+# | 10% | Ngẫu nhiên | 0,16 | 15% | Bất định 0,54 (**77%**) |
 #
-# Mốc: không cập nhật 0,07; toàn bộ nhãn 0,70. Ba điều rút ra:
+# Mốc: không cập nhật 0,07; toàn bộ nhãn 0,68. (Chế độ nhanh 1 seed cho cùng bức tranh, chỉ khác là ở mức 10% dev chọn "Bất định".) Ba điều rút ra:
 #
-# 1. **Không cần toàn bộ nhãn.** Điều tra 10% giao dịch mỗi step (khoảng 110 GD) lấy lại được khoảng 80% lợi ích của việc có đủ nhãn sau drift.
-#    Trước drift, mọi chiến lược đều ngang mốc không cập nhật (PR-AUC 0,925–0,932): cập nhật chỉ có giá trị khi có thay đổi.
+# 1. **Không cần toàn bộ nhãn, nếu chọn đúng giao dịch.** Điều tra 10% giao dịch mỗi step (khoảng 110 GD) theo "Bất định" lấy lại được khoảng 77%
+#    lợi ích của việc có đủ nhãn sau drift. Trước drift, mọi chiến lược đều ngang mốc không cập nhật (PR-AUC 0,925–0,932): cập nhật chỉ có giá trị
+#    khi có thay đổi.
 # 2. **Sau drift, chọn giao dịch bất định (điểm gần ngưỡng) tốt nhất ở mọi ngân sách; chọn ngẫu nhiên tệ nhất.** Gian lận kiểu mới bị chấm điểm
-#    thấp nên rất hiếm khi lọt vào mẫu ngẫu nhiên (ngẫu nhiên chỉ tìm được 116 GD illicit ở mức 10%).
-# 3. **Dev không xếp hạng đúng các chiến lược.** Trên dev, chọn ngẫu nhiên lại ngang hoặc tốt hơn, giống nhận xét của Lorenz và cộng sự (2020):
-#    ở tỉ lệ illicit khoảng 10%, chọn ngẫu nhiên không kém. Lý do là giai đoạn 20–34 không có cú drift đột ngột (hạn chế số 5 của báo cáo),
-#    nên quy tắc chọn trên dev chọn sai ở ngân sách 2% và 5%. Đây là một kết quả có giá trị: chiến lược học chủ động phải được chọn cho
-#    tình huống có drift, không thể chỉ dựa vào giai đoạn ổn định.
+#    thấp nên rất hiếm khi lọt vào mẫu ngẫu nhiên (ngẫu nhiên chỉ tìm được 107 GD illicit ở mức 10%).
+# 3. **Dev xếp hạng ngược các chiến lược, nên quy tắc đặt trước chọn sai ở cả ba ngân sách.** Trên dev (20–34), chọn ngẫu nhiên tốt nhất
+#    (ở mức 10%: PR-AUC 0,951 so với 0,858 của "Bất định"), giống nhận xét của Lorenz và cộng sự (2020) rằng ở tỉ lệ illicit khoảng 10% chọn ngẫu
+#    nhiên không kém. Lý do: giai đoạn 20–34 chỉ thay đổi từ từ, nên mẫu ngẫu nhiên phủ đều phân phối là đủ; sau một cú drift đột ngột, thông tin
+#    nằm ở vùng mô hình đang phân vân. Hệ quả: với ngân sách 10%, chiến lược chọn đúng quy trình chỉ lấp được 15% khoảng cách, so với 77% nếu chọn
+#    "Bất định". Báo cáo phải ghi con số 15% là kết quả trung thực của giao thức, còn 77% là cận trên nhìn đáp án. **Chiến lược tốt nhất phụ
+#    thuộc vào kiểu drift**, nên không thể chọn chỉ dựa vào giai đoạn ổn định; một giải pháp là đổi chiến lược khi bộ giám sát (bước 12) báo động.
 #
-# **Đánh đổi khai thác / khám phá** (Carcillo và cộng sự 2018): "Điểm cao nhất" tìm được nhiều gian lận nhất khi điều tra (ở mức 10%: 854 GD
-# illicit so với 302 của "Bất định") nhưng giúp mô hình học ít hơn sau drift (PR-AUC 0,46 so với 0,58). Trong vận hành, một cách hợp lý là dành
+# **Đánh đổi khai thác / khám phá** (Carcillo và cộng sự 2018): "Điểm cao nhất" tìm được nhiều gian lận nhất khi điều tra (ở mức 10%: 859 GD
+# illicit so với 305 của "Bất định") nhưng giúp mô hình học ít hơn sau drift (PR-AUC 0,50 so với 0,54). Trong vận hành, một cách hợp lý là dành
 # phần lớn ngân sách cho cảnh báo điểm cao và một phần cho giao dịch bất định; tỉ lệ trộn này là hướng tiếp theo nên thử.

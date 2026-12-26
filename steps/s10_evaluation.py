@@ -130,16 +130,16 @@ display(main)
 #
 # **Sau drift (43–49):**
 # - **Mọi mô hình tĩnh** chỉ đạt F1 0,02–0,04 và PR-AUC 0,03–0,07. Mức đoán ngẫu nhiên là khoảng 0,026 (bằng tỉ lệ gian lận), nên các mô hình tĩnh **chỉ nhỉnh hơn đoán bừa một chút**.
-# - **XGB online (d = 1)**: F1 0,540, PR-AUC 0,712, MCC 0,587.
+# - **XGB online (d = 1)**: F1 0,534, PR-AUC 0,711, MCC 0,577.
 #
 # **Recall @ 5% (thước đo vận hành):**
 # - **Trước drift, chỉ số này bị giới hạn ở khoảng 0,49.** Tỉ lệ gian lận khoảng 9,4%, lớn hơn ngân sách 5%, nên ngay cả mô hình hoàn hảo cũng chỉ bắt được khoảng một nửa.
 # - **Sau drift, tỉ lệ gian lận chỉ 2,6% (nhỏ hơn ngân sách)**, nên về lý thuyết có thể bắt được tất cả. Nếu đội điều tra kiểm tra 5% giao dịch có điểm cao nhất mỗi step:
-#   - XGB online (d = 1) tìm ra **58%** gian lận kiểu mới; d = 5 vẫn tìm ra **43%**.
+#   - XGB online (d = 1) tìm ra **59%** gian lận kiểu mới; d = 5 vẫn tìm ra **42%**.
 #   - XGB tĩnh chỉ tìm ra **13%**; RF tĩnh (như bài báo) chỉ **3%**.
 # - XGB tĩnh có thứ hạng ít "hỏng" hơn RF tĩnh sau drift. Điều này khớp với việc XGB có PR-AUC cao hơn.
 #
-# **Độ ổn định giữa các seed:** với các mô hình mạnh, độ lệch chuẩn ≤ 0,01. Riêng MLP (khoảng 0,03–0,06) và XGB online d = 3 sau drift (khoảng 0,07) dao động nhiều hơn.
+# **Độ ổn định giữa các seed:** với các mô hình mạnh, độ lệch chuẩn ≤ 0,01. Riêng MLP (khoảng 0,03–0,06) và XGB online d = 3 và d = 5 sau drift (khoảng 0,04–0,05) dao động nhiều hơn.
 
 # %% [markdown]
 # ## 10.3 Con số gộp che giấu điều gì?
@@ -170,10 +170,10 @@ display(cmpm.round(3))
 # %% [markdown]
 # ### Đọc kết quả 10.3
 # **Con số gộp kiểu bài báo phóng đại rõ hiệu năng.**
-# - XGB tĩnh: F1 gộp **0,814**, nhưng F1 trung bình theo step chỉ **0,563**. Các mô hình tĩnh mạnh đều chênh khoảng 0,25.
+# - XGB tĩnh: F1 gộp **0,813**, nhưng F1 trung bình theo step chỉ **0,563**. Các mô hình tĩnh mạnh đều chênh khoảng 0,25.
 # - Lý do: **84% giao dịch illicit của test nằm ở 35–42** (914/1.083). Giai đoạn mô hình làm tốt chiếm phần lớn trọng số.
 # - Đếm theo thời gian: mô hình tĩnh chỉ đạt F1 ≥ 0,5 ở **8/13 step** đáng tin, đúng bằng 8 step trước drift. Nghĩa là trong khoảng **3 tháng sau drift**, hệ thống gần như không phát hiện được gì, nhưng con số tổng 0,81 không cho thấy điều đó.
-# - XGB online (d = 1) đạt F1 ≥ 0,5 ở **10/13 step**, F1 trung bình theo step **0,718** (so với 0,563 khi tĩnh).
+# - XGB online (d = 1) đạt F1 ≥ 0,5 ở **10/13 step**, F1 trung bình theo step **0,712** (so với 0,563 khi tĩnh).
 #
 # **Khuyến nghị cho báo cáo:** luôn báo cáo **theo giai đoạn hoặc theo step** bên cạnh con số gộp. Chỉ một con số tổng thì che mất thất bại kéo dài nhiều tháng.
 
@@ -235,8 +235,8 @@ display(drift.round(3))
 # Cột Recall@5% "giữ lại > 100%" của bản online **không có nghĩa là tốt hơn trước drift**. Đó là hệ quả của giới hạn ngân sách đã giải thích ở 10.2: trước drift chỉ số này bị chặn ở khoảng 0,49, sau drift thì không.
 #
 # **Bản đồ nhiệt (10.4):**
-# - Ngay cả bản online cũng yếu ở **step 43–44** (F1 khoảng 0,1–0,2). Đây là những step đầu của kiểu gian lận mới; chưa có nhãn nào để học.
-# - Với d = 1, mô hình hồi phục từ step 47 (0,33) → 48 (0,65) → 49 (0,80). Với d = 3 và d = 5, đến step 49 vẫn chưa hồi phục rõ (F1 khoảng 0,1–0,2).
+# - Ngay cả bản online cũng yếu ở **step 43–44** (F1 khoảng 0,2). Đây là những step đầu của kiểu gian lận mới; chưa có nhãn nào để học.
+# - Với d = 1, mô hình hồi phục từ step 47 (0,12) → 48 (0,60) → 49 (0,82). Với d = 3 và d = 5, đến step 49 vẫn chưa hồi phục rõ (F1 khoảng 0,1–0,2).
 # - Giá trị cao ở **step 46*** (2 giao dịch illicit) ở mọi mô hình là **nhiễu**, không nên diễn giải.
 
 # %% [markdown]
@@ -299,20 +299,20 @@ plt.tight_layout(); plt.savefig(OUT / 'fig19_bootstrap_forest.png', bbox_inches=
 #
 # 1. **XGB so với RF (tĩnh):**
 #    - F1 **không khác biệt có ý nghĩa** ở giai đoạn nào.
-#    - PR-AUC thì XGB **tốt hơn có ý nghĩa ở mọi giai đoạn** (+0,011 tới +0,026).
+#    - PR-AUC thì XGB **tốt hơn có ý nghĩa ở mọi giai đoạn** (+0,014 tới +0,027).
 #    - Ở ngưỡng 0,5 hai mô hình ngang nhau, nhưng XGB xếp hạng tốt hơn. Điều này củng cố việc chọn XGB theo PR-AUC ở bước 8.
 # 2. **Ensemble RF+MLP+XGB so với XGB (tĩnh), có một sự đánh đổi:**
-#    - Ensemble có F1 cao hơn có ý nghĩa nhưng **rất nhỏ** (+0,009 toàn bộ, +0,005 trước drift).
-#    - PR-AUC lại **thấp hơn có ý nghĩa** (−0,023).
+#    - Ensemble có F1 cao hơn có ý nghĩa nhưng **rất nhỏ** (+0,012 toàn bộ, +0,006 trước drift).
+#    - PR-AUC lại **thấp hơn có ý nghĩa** (−0,025).
 #    - Bỏ phiếu cứng tăng precision ở ngưỡng cố định nhưng làm thứ hạng kém đi. Sau drift, không bên nào hơn bên nào về F1. Nếu tiêu chí vận hành là F1 ở ngưỡng cố định, ensemble nhỉnh hơn khoảng 0,01. Báo cáo cần nói rõ sự đánh đổi này.
 # 3. **XGB online (d = 1) so với tĩnh:**
-#    - Sau drift chênh lệch **rất lớn và chắc chắn**: F1 +0,55 [0,47; 0,63], PR-AUC +0,67 [0,60; 0,72].
-#    - Trước drift, F1 không khác biệt; PR-AUC chỉ tăng nhỏ (+0,015).
+#    - Sau drift chênh lệch **rất lớn và chắc chắn**: F1 +0,53 [0,45; 0,61], PR-AUC +0,69 [0,62; 0,75].
+#    - Trước drift, F1 không khác biệt; PR-AUC chỉ tăng nhỏ (+0,014).
 # 4. **XGB online (d = 5) so với tĩnh:**
-#    - Sau drift **vẫn tốt hơn có ý nghĩa** (F1 +0,14, PR-AUC +0,22).
-#    - Trước drift lại **hơi kém** (F1 −0,010). Ở các step test đầu, mô hình d = 5 chỉ được dùng dữ liệu tới step t−5, tức **cũ hơn** mô hình tĩnh vốn đã có đủ tới step 34.
+#    - Sau drift **vẫn tốt hơn có ý nghĩa** (F1 +0,08, PR-AUC +0,24).
+#    - Trước drift lại **hơi kém** (F1 −0,005, chưa có ý nghĩa; PR-AUC −0,005, có ý nghĩa). Ở các step test đầu, mô hình d = 5 chỉ được dùng dữ liệu tới step t−5, tức **cũ hơn** mô hình tĩnh vốn đã có đủ tới step 34.
 #    - Kết quả là trên toàn bộ test, F1 không khác biệt có ý nghĩa.
-# 5. **XGB online so với RF online (d = 1):** sau drift XGB tốt hơn rõ (F1 +0,28, PR-AUC +0,22), xác nhận XGB thích nghi nhanh hơn.
+# 5. **XGB online so với RF online (d = 1):** sau drift XGB tốt hơn rõ (F1 +0,32, PR-AUC +0,24), xác nhận XGB thích nghi nhanh hơn.
 
 # %% [markdown]
 # ## 10.7 Bảng tổng hợp cho báo cáo
@@ -335,7 +335,7 @@ final.to_csv(OUT / 'step10_summary_table.csv'); display(final)
 # 1. **Trước drift, mọi mô hình mạnh ngang nhau** (F1 khoảng 0,91). Chọn mô hình gần như không quan trọng ở giai đoạn này.
 # 2. **Sau drift, mọi mô hình tĩnh gần như vô dụng** (PR-AUC 0,03–0,07, xấp xỉ đoán ngẫu nhiên 0,026), và trạng thái này kéo dài khoảng 3 tháng.
 # 3. **Con số gộp của bài báo che giấu điều đó.** F1 gộp khoảng 0,81 nhưng trung bình theo step chỉ khoảng 0,56. Nên báo cáo theo giai đoạn hoặc theo step.
-# 4. **Cập nhật mô hình (online) là cải thiện duy nhất có ý nghĩa lớn sau drift:** F1 +0,55, PR-AUC +0,67 khi nhãn có sau 1 step. Lợi ích giảm mạnh khi nhãn đến chậm, nhưng vẫn có ý nghĩa với độ trễ 5 step.
+# 4. **Cập nhật mô hình (online) là cải thiện duy nhất có ý nghĩa lớn sau drift:** F1 +0,53, PR-AUC +0,69 khi nhãn có sau 1 step. Lợi ích giảm mạnh khi nhãn đến chậm, nhưng vẫn có ý nghĩa với độ trễ 5 step.
 # 5. **XGB tốt hơn RF về khả năng xếp hạng** (PR-AUC, có ý nghĩa) và **thích nghi nhanh hơn rõ rệt** khi cập nhật. Ensemble chỉ nhỉnh hơn khoảng 0,01 F1 trước drift, đổi lại PR-AUC thấp hơn.
 #
 # **Mang sang bước 11:** phân tích EASY / HARD / AVERAGE theo step, dùng 4 mô hình tĩnh (bước 8) để phân loại ca, rồi đo **bản online (bước 9) cứu được bao nhiêu ca HARD**.

@@ -145,8 +145,8 @@ plt.tight_layout(); plt.savefig(OUT / 'fig22_label_shift_prior.png', bbox_inches
 # **Cách đọc:** trên dev và trước drift, nếu EM bám sát cột cam thì giả định label shift gần đúng. Sau step 42, illicit mới trông giống licit nên
 # mô hình cho chúng xác suất thấp, và EM **đánh giá thấp** tỉ lệ illicit. Mọi thứ dựa trên π̂, kể cả ngưỡng và hiệu năng ước lượng, bị kéo theo.
 #
-# Ở lần chạy kiểm tra (chế độ nhanh, 1 seed), với XGB: trước drift EM tốt nhất (MAE khoảng 1,1 điểm %, bám được cả step 36 chỉ có 2% illicit);
-# trên dev EM lại kém CC (khoảng 4,0 so với 1,5 điểm %); sau drift **EM hội tụ về 0** ở cả 7 step, trong khi tỉ lệ thật là 0,3–11,8%
+# Lần chạy đầy đủ (5 seed), với XGB: trước drift EM tốt nhất (MAE 1,1 điểm %, bám được cả step 36 chỉ có 2% illicit);
+# trên dev EM lại kém CC (3,8 so với 1,6 điểm %); sau drift **EM hội tụ về 0** ở cả 7 step, trong khi tỉ lệ thật là 0,3–11,8%
 # (step 49: 11,8%). EM khuếch đại sai lệch: khi gần như mọi giao dịch có q nhỏ, mỗi vòng lặp lại hạ π̂ thêm. Với RF, hiệu chỉnh Platt
 # trên điểm số thô của rừng cây kém hơn, nên EM sai lệch cả trên dev.
 
@@ -186,8 +186,8 @@ for m in MODELS:
 # được F1, thì lỗi nằm ở concept drift (thứ hạng sai), không phải ở ngưỡng — khớp với kết luận của bước 9: chỉ cập nhật mô hình bằng nhãn mới
 # mới có tác dụng.
 #
-# Ở lần chạy kiểm tra (chế độ nhanh): trên dev, EM làm F1 của XGB **giảm** khoảng 0,019 (RF giảm mạnh hơn), nên theo quy tắc đặt trước EM
-# **không được chọn**. Trên test, EM lại tăng F1 toàn bộ của XGB từ khoảng 0,817 lên 0,827 nhờ precision trước drift (0,964 → 0,983). Chọn EM
+# Lần chạy đầy đủ: trên dev, EM làm F1 của XGB **giảm** 0,014 (RF giảm 0,136), nên theo quy tắc đặt trước EM
+# **không được chọn**. Trên test, EM lại tăng F1 toàn bộ của XGB từ 0,808 (chỉ hiệu chỉnh) lên 0,827 nhờ precision trước drift (0,952 → 0,976). Chọn EM
 # vì con số này là nhìn đáp án; báo cáo nên ghi đây là kết quả trái chiều giữa dev và test. Sau drift, mọi cách (kể cả "prior thật") đều có
 # F1 dưới 0,04: chỉnh ngưỡng không cứu được thứ hạng đã sai.
 
@@ -250,13 +250,13 @@ plt.tight_layout(); plt.savefig(OUT / 'fig23_cbpe_monitoring.png', bbox_inches='
 # %% [markdown]
 # **Cách đọc:** trước drift, hai đường càng sát nhau thì xác suất càng được hiệu chỉnh tốt và CBPE dùng được.
 #
-# Giả thuyết ban đầu là CBPE sẽ im lặng sau drift, vì mô hình "tự tin sai". Lần chạy kiểm tra (chế độ nhanh, 1 seed) **bác bỏ một phần giả thuyết
-# đó**: F1 ước lượng của XGB cũng sụp (khoảng 0,12 so với F1 thật khoảng 0,03) và quy tắc báo động bắt được cả 5 step đủ tin cậy sau drift.
+# Giả thuyết ban đầu là CBPE sẽ im lặng sau drift, vì mô hình "tự tin sai". Lần chạy đầy đủ (5 seed) **bác bỏ một phần giả thuyết
+# đó**: F1 ước lượng của XGB cũng sụp (0,19 so với F1 thật 0,02) và quy tắc báo động bắt được cả 5 step đủ tin cậy sau drift.
 # Nhưng lý do báo động là **mô hình gần như ngừng cảnh báo** (rất ít giao dịch có q cao, nên recall ước lượng thấp), chứ CBPE không nhìn thấy
 # các ca gian lận bị bỏ sót:
 #
-# - precision ước lượng vẫn khoảng 0,64–0,76 trong khi precision thật khoảng 0–0,25;
-# - tỉ lệ illicit ước lượng (PCC 2–4%, EM 0%) thấp hơn hẳn thực tế ở step 48–49 (7,6% và 11,8%).
+# - precision ước lượng vẫn khoảng 0,5–0,8 trong khi precision thật khoảng 0–0,33;
+# - tỉ lệ illicit ước lượng (PCC 2–6%, EM 0%) thấp hơn hẳn thực tế ở step 48–49 (7,6% và 11,8%).
 #
 # Tức là tín hiệu không cần nhãn **không phân biệt được** "gian lận ít đi" (label shift, mô hình vẫn tốt) với "mô hình bỏ sót gian lận kiểu mới"
 # (concept drift). Nó có thể dùng làm chuông báo sớm để ưu tiên gán nhãn, nhưng chẩn đoán vẫn cần nhãn, đúng như khuyến nghị "giám sát hiệu năng

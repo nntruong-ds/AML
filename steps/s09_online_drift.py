@@ -132,10 +132,10 @@ display(cfg_tab.round(4))
 
 # %% [markdown]
 # ### Đọc kết quả 9.2
-# - **Mặc định (cửa sổ mở rộng) đạt PR-AUC 0,981** trên step 20–34.
-# - **Trượt 15** nhỉnh nhất (+0,003), nhưng chưa đạt mức 0,005, nên theo quy tắc **giữ cửa sổ mở rộng**.
-# - **Vứt bỏ dữ liệu cũ gây hại:** Trượt 5 kém rõ (−0,012). Các kiểu gian lận trong quá khứ vẫn tái xuất hiện, nên bỏ hẳn dữ liệu cũ làm mất thông tin hữu ích.
-# - **Giảm trọng số thì không hại:** decay bằng trọng số gần như ngang cửa sổ mở rộng (chế độ nhanh: λ = 0,8 −0,001; λ = 0,9 +0,002), khác hẳn bản cũ làm decay bằng lấy mẫu (λ = 0,8: −0,010). Nghĩa là phần thiệt của "decay" trước đây đến từ việc vứt dữ liệu, không phải từ việc ưu tiên dữ liệu mới. Dù vậy vẫn chưa cấu hình nào vượt mức 0,005, nên vẫn **giữ cửa sổ mở rộng**. *(Số của lần chạy nhanh, 1 seed; cần cập nhật theo lần chạy đầy đủ.)*
+# - **Mặc định (cửa sổ mở rộng) đạt PR-AUC 0,982** trên step 20–34.
+# - **Trượt 15** nhỉnh nhất (+0,002), nhưng chưa đạt mức 0,005, nên theo quy tắc **giữ cửa sổ mở rộng**.
+# - **Vứt bỏ dữ liệu cũ gây hại:** Trượt 5 kém rõ (−0,013). Các kiểu gian lận trong quá khứ vẫn tái xuất hiện, nên bỏ hẳn dữ liệu cũ làm mất thông tin hữu ích.
+# - **Giảm trọng số thì không hại:** decay bằng trọng số gần như ngang cửa sổ mở rộng (λ = 0,8: −0,0004; λ = 0,9: +0,001), khác hẳn bản cũ làm decay bằng lấy mẫu (λ = 0,8: −0,010). Nghĩa là phần thiệt của "decay" trước đây đến từ việc vứt dữ liệu, không phải từ việc ưu tiên dữ liệu mới. Dù vậy vẫn chưa cấu hình nào vượt mức 0,005, nên vẫn **giữ cửa sổ mở rộng**.
 #
 # **Giới hạn cần ghi rõ:** giai đoạn phát triển (20–34) **không có một cú drift đột ngột** như step 43. Vì vậy nó khó cho thấy lợi ích của việc "quên nhanh" (nếu có) trong lúc drift. Bằng chứng từ phiên bản rút gọn trước đó (notebook `Step6_8`, phần C) cho thấy ngay ở test cuối, cửa sổ trượt 10 step cũng không tốt hơn cửa sổ mở rộng (PR-AUC 0,682 so với 0,687). Như vậy lựa chọn này không bị thiệt bởi giới hạn trên.
 
@@ -183,10 +183,10 @@ display(thr_tab.round(4))
 
 # %% [markdown]
 # ### Đọc kết quả 9.3
-# - **Ngưỡng cuộn kém hơn ngưỡng 0,5** trên giai đoạn phát triển (F1 0,934 so với 0,941), nên **giữ 0,5**.
+# - **Ngưỡng cuộn kém hơn ngưỡng 0,5** trên giai đoạn phát triển (F1 0,938 so với 0,943), nên **giữ 0,5**.
 # - **Hình ở mục 9.4 (dưới) giải thích vì sao:**
-#   1. **Ngưỡng cuộn rất nhiễu**: nhảy giữa khoảng 0,1 và 0,7, vì chỉ được chọn dựa trên 5 step với số giao dịch illicit hạn chế.
-#   2. **Ở cuối kỳ, ngưỡng cuộn lại *giảm*** (khoảng 0,3) dù tỉ lệ gian lận giảm mạnh. Điều này **ngược** với dự đoán ở bước 6 (gian lận ít thì ngưỡng nên tăng).
+#   1. **Ngưỡng cuộn rất nhiễu**: nhảy giữa khoảng 0,2 và 0,7, vì chỉ được chọn dựa trên 5 step với số giao dịch illicit hạn chế.
+#   2. **Ở cuối kỳ, ngưỡng cuộn lại *giảm*** (khoảng 0,2) dù tỉ lệ gian lận giảm mạnh. Điều này **ngược** với dự đoán ở bước 6 (gian lận ít thì ngưỡng nên tăng).
 # - **Lý do:** có hai lực kéo ngược chiều nhau.
 #   - *Label shift* (ít gian lận hơn) muốn **tăng** ngưỡng.
 #   - *Concept drift* (gian lận mới bị chấm điểm thấp) muốn **giảm** ngưỡng để bắt được chúng.
@@ -257,22 +257,22 @@ plt.tight_layout(); plt.savefig(OUT / 'fig17_online_by_step.png', bbox_inches='t
 #
 # | | F1 toàn bộ | F1 test đầu | F1 test cuối | PR-AUC test cuối |
 # |---|---|---|---|---|
-# | XGB tĩnh | 0,815 | 0,907 | 0,039 | 0,075 |
-# | **XGB online** | **0,869** | **0,915** | **0,540** | **0,712** |
+# | XGB tĩnh | 0,813 | 0,907 | 0,036 | 0,065 |
+# | **XGB online** | **0,868** | **0,915** | **0,534** | **0,711** |
 #
 # - **Test đầu (35–42): chỉ tăng nhẹ** (+0,008). Khi chưa có drift, mô hình huấn luyện một lần vẫn dùng tốt; cập nhật thêm không mang lại nhiều.
-# - **Test cuối (43–49): PR-AUC tăng khoảng 9,5 lần** (0,075 → 0,712); F1 từ 0,039 lên 0,540. Precision rất cao (0,92), recall còn vừa phải (0,38).
+# - **Test cuối (43–49): PR-AUC tăng khoảng 11 lần** (0,065 → 0,711); F1 từ 0,036 lên 0,534. Precision rất cao (0,90), recall còn vừa phải (0,38).
 #
 # **2. Đường hồi phục sau drift (hình trên):**
 # - Step 43–44 vẫn yếu (PR-AUC khoảng 0,4). Đây là những step đầu tiên của kiểu gian lận mới; mô hình chưa từng thấy nhãn nào của nó.
-# - Khi nhãn mới được đưa vào, mô hình hồi phục nhanh: step 47 khoảng 0,51, **step 48 khoảng 0,90, step 49 khoảng 0,99**.
+# - Khi nhãn mới được đưa vào, mô hình hồi phục nhanh: step 47 khoảng 0,52, **step 48 khoảng 0,89, step 49 khoảng 0,99**.
 # - Step 45 (5 illicit) và 46 (2 illicit) quá ít mẫu nên không đáng tin.
 #
-# **3. XGB thích nghi tốt hơn RF rõ rệt.** RF online chỉ đạt PR-AUC 0,475 và F1 0,226 ở test cuối.
+# **3. XGB thích nghi tốt hơn RF rõ rệt.** RF online chỉ đạt PR-AUC 0,457 và F1 0,261 ở test cuối.
 # - XGB (boosting) xây cây mới tập trung vào **những mẫu bị đoán sai**. Vì vậy vài chục giao dịch kiểu gian lận mới vừa có nhãn đã được chú ý ngay.
 # - RF lấy trung bình nhiều cây độc lập, phần lớn bị chi phối bởi kiểu gian lận cũ chiếm đa số trong dữ liệu.
 #
-# **4. So với phiên bản rút gọn trước** (notebook `Step6_8`, XGB + trọng số lớp + ngưỡng 0,72): F1 test cuối tăng từ 0,418 lên 0,540, nhờ dùng công thức đã chọn chặt chẽ ở bước 6 (SMOTE, ngưỡng 0,5).
+# **4. So với phiên bản rút gọn trước** (notebook `Step6_8`, XGB + trọng số lớp + ngưỡng 0,72): F1 test cuối tăng từ 0,418 lên 0,534, nhờ dùng công thức đã chọn chặt chẽ ở bước 6 (SMOTE, ngưỡng 0,5).
 #
 # (Đường "mặc định" và "đã chọn" trùng nhau vì quy tắc giữ nguyên cấu hình mặc định.)
 
@@ -314,15 +314,15 @@ display(pd.DataFrame(rows).round(3))
 #
 # | | F1 test cuối | PR-AUC test cuối | F1 toàn bộ test |
 # |---|---|---|---|
-# | Online, d = 1 (khoảng 2 tuần) | 0,540 | 0,712 | 0,869 |
-# | Online, d = 3 (khoảng 6 tuần) | 0,170 | 0,318 | 0,827 |
-# | Online, d = 5 (khoảng 10 tuần) | 0,121 | 0,273 | 0,820 |
-# | Tĩnh | 0,039 | 0,075 | 0,815 |
+# | Online, d = 1 (khoảng 2 tuần) | 0,534 | 0,711 | 0,868 |
+# | Online, d = 3 (khoảng 6 tuần) | 0,129 | 0,309 | 0,823 |
+# | Online, d = 5 (khoảng 10 tuần) | 0,128 | 0,267 | 0,822 |
+# | Tĩnh | 0,036 | 0,065 | 0,813 |
 #
 # - Mỗi step chậm trễ tương đương khoảng 2 tuần kiểu gian lận mới **hoạt động mà không bị phát hiện**. Với d = 3 hoặc 5, lợi ích ở giai đoạn drift giảm hơn một nửa.
-# - **Mô hình vẫn hồi phục, chỉ chậm hơn:** với d = 5, PR-AUC đạt 0,66 ở step 48 và 0,88 ở step 49 (so với 0,90 và 0,99 khi d = 1).
-# - **Kể cả khi nhãn đến chậm 5 step, cập nhật vẫn tốt hơn không cập nhật** ở giai đoạn drift (PR-AUC 0,27 so với 0,08).
-# - Trên toàn bộ test, với độ trễ thực tế, mức cải thiện chỉ còn nhỏ (F1 0,820–0,827 so với 0,815), vì lợi ích tập trung vào giai đoạn drift.
+# - **Mô hình vẫn hồi phục, chỉ chậm hơn:** với d = 5, PR-AUC đạt 0,59 ở step 48 và 0,87 ở step 49 (so với 0,89 và 0,99 khi d = 1).
+# - **Kể cả khi nhãn đến chậm 5 step, cập nhật vẫn tốt hơn không cập nhật** ở giai đoạn drift (PR-AUC 0,27 so với 0,07).
+# - Trên toàn bộ test, với độ trễ thực tế, mức cải thiện chỉ còn nhỏ (F1 0,822–0,823 so với 0,813), vì lợi ích tập trung vào giai đoạn drift.
 #
 # **Ý nghĩa thực tế:** đầu tư vào **quy trình điều tra nhanh** (rút ngắn thời gian từ khi giao dịch xảy ra tới khi có nhãn) có tác động lớn không kém việc chọn mô hình tốt hơn.
 
@@ -344,11 +344,11 @@ print(out.shape, CHOSEN, THR_MODE)
 # ## Tổng kết bước 9
 # | Câu hỏi | Kết luận |
 # |---|---|
-# | Cập nhật mô hình có cứu được giai đoạn drift không? | **Có, phần lớn.** XGB online: PR-AUC test cuối 0,075 → 0,712; F1 0,039 → 0,540 (khi nhãn có sau 1 step) |
+# | Cập nhật mô hình có cứu được giai đoạn drift không? | **Có, phần lớn.** XGB online: PR-AUC test cuối 0,065 → 0,711; F1 0,036 → 0,534 (khi nhãn có sau 1 step) |
 # | Cách cập nhật nào tốt nhất? | **Cửa sổ mở rộng** (giữ toàn bộ quá khứ). Vứt dữ liệu cũ (cửa sổ 5 step) làm kém đi; decay bằng trọng số ngang mở rộng nhưng không vượt mức 0,005 |
 # | Có nên hiệu chỉnh ngưỡng theo thời gian? | **Không** với quy tắc đơn giản: ngưỡng cuộn nhiễu, và label shift với concept drift kéo ngược chiều nhau. Giữ 0,5 |
-# | XGB hay RF cho online? | **XGB**, thích nghi nhanh hơn nhiều (PR-AUC test cuối 0,71 so với 0,48) |
-# | Nếu nhãn đến chậm? | Lợi ích giảm mạnh (d = 3: PR-AUC test cuối 0,32; d = 5: 0,27), nhưng vẫn hơn hẳn không cập nhật (0,08) |
+# | XGB hay RF cho online? | **XGB**, thích nghi nhanh hơn nhiều (PR-AUC test cuối 0,71 so với 0,46) |
+# | Nếu nhãn đến chậm? | Lợi ích giảm mạnh (d = 3: PR-AUC test cuối 0,31; d = 5: 0,27), nhưng vẫn hơn hẳn không cập nhật (0,07) |
 #
 # **Thông điệp chính cho báo cáo:** trên Elliptic++, **cập nhật mô hình bằng nhãn mới** là biện pháp duy nhất trong dự án cải thiện đáng kể giai đoạn drift, gấp hàng chục lần mọi tinh chỉnh ở bước 6–8. Hiệu quả của nó phụ thuộc mạnh vào **tốc độ có nhãn**. Ngay cả khi cập nhật, các step đầu tiên của một kiểu gian lận mới (43–44) vẫn khó phát hiện. Đây là chỗ một nguồn tín hiệu khác ngoài feature, ví dụ **cấu trúc đồ thị** (bước 8 phần B), có thể bổ sung.
 #
