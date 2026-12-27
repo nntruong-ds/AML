@@ -72,7 +72,7 @@ label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi 
 | `steps/s15_hyperparam_tuning.py` | 15 | *(mới)* Optuna (TPE + MedianPruner) tinh chỉnh XGB và RF trên 3 fold dev, lần thử đầu là cấu hình mặc định; áp quy tắc +0,005 với 5 seed, báo cáo test trước/sau drift. Không đổi các bước 6–14 | `step15_*`, hình 27 |
 | `steps/s16_adaptive_active_learning.py` | 16 | *(mới)* Học chủ động thích nghi: trộn 80/20 (điểm cao + bất định) và đổi sang "Bất định" khi bộ giám sát không cần nhãn báo động; dùng lại kết quả bước 13 | `step16_*`, hình 28 |
 | `steps/s17_conformal_recall.py` | 17 | *(mới)* Ngưỡng có cam kết recall 90%: conformal theo lớp (tĩnh, cuộn) và conformal thích nghi ACI; đo cái giá bằng % giao dịch bị cảnh báo. Không huấn luyện thêm | `step17_*`, hình 29 |
-| `steps/s18_retrain_triggers.py` | 18 | *(mới)* Khi nào huấn luyện lại: mỗi step, định kỳ 3/5, ADWIN, Page-Hinkley (`river`), CBPE, và biến thể "dồn 5" sau báo động | `step18_*`, hình 30 |
+| `steps/s18_retrain_triggers.py` | 18 | *(mới)* Khi nào huấn luyện lại: mỗi step, định kỳ 3/5, ADWIN, Page-Hinkley (`river`), CBPE, biến thể "dồn 5" sau báo động và chính sách kết hợp (định kỳ + dồn 5 khi báo động) | `step18_*`, hình 30 |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
 | `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
 
@@ -104,7 +104,7 @@ bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 | Optuna (bước 15) | XGB: +0,003 dev, giữ mặc định. RF: +0,005 (chủ yếu nhờ 289 cây thay vì 50), F1 test 0,821 → 0,828. Sau drift không cấu hình nào cứu được |
 | Học chủ động thích nghi (bước 16) | Bộ giám sát không cần nhãn báo đúng 43–48 (9/9 lần), báo nhầm ở dev 2/9 lần. Đổi sang "Bất định" khi báo động: 10% ngân sách lấp 62% khoảng cách (so với 15% của chiến lược dev chọn). Trộn 80/20 ở 10%: PR-AUC sau drift 0,51 mà vẫn bắt 93% số gian lận của "Điểm cao nhất" |
 | Conformal / ACI, mục tiêu recall 90% (bước 17) | Conformal tĩnh vỡ sau drift (recall 0,05). Mô hình tĩnh + ACI: recall sau drift 0,77 nhưng gắn cờ 29% giao dịch. Mô hình online + ACI: recall 0,91 với khoảng 10% cảnh báo |
-| Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần |
+| Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần. Kết hợp "Định kỳ 3 + CBPE dồn 5": 16 lần (46% của mỗi step), ngang mỗi step lúc ổn định, sau drift 0,63 (định kỳ 3: 0,51), CBPE không báo nhầm và báo đúng step 43 ở cả 5 seed |
 
 ## Đối chiếu với các dự án và nghiên cứu liên quan
 

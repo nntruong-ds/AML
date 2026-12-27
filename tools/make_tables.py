@@ -170,7 +170,8 @@ def main():
             t[c] = t[c].map(count)
         save('tab_step18', table(t, 'Bước 18: số lần huấn luyện lại và hiệu năng của từng chính sách (trung bình các seed).',
                                  'tab:gen-step18', index_name='Chính sách'))
-        for key, name in [('Mỗi step', 'EveryStep'), ('Định kỳ 3', 'PeriodicThree'), ('CBPE + dồn 5', 'CbpeBurst')]:
+        for key, name in [('Mỗi step', 'EveryStep'), ('Định kỳ 3', 'PeriodicThree'), ('CBPE + dồn 5', 'CbpeBurst'),
+                          ('Định kỳ 3 + CBPE dồn 5', 'HybridCbpeThree'), ('Định kỳ 5 + CBPE dồn 5', 'HybridCbpeFive')]:
             if key in t.index:
                 macros += [macro(f'RetrainLate{name}', late[key]), macro(f'RetrainCount{name}', float(n_re[key]), 1)]
 
