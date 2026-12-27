@@ -1,0 +1,195 @@
+\chapter{Dữ liệu sử dụng}
+\label{ch:data}
+
+\section{Nguồn và quy mô}
+Nhóm sử dụng tập giao dịch (Transactions Dataset) của Elliptic++, tải từ kho GitHub của
+nhóm tác giả \cite{ellipticgithub}. Dữ liệu gồm ba tệp: đặc trưng giao dịch, nhãn và danh sách cạnh (dòng
+tiền từ giao dịch này sang giao dịch khác). Bảng~\ref{tab:data-overview} tóm tắt quy mô; mọi con số khớp với
+bài báo gốc.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+Số giao dịch (nút) & 203.769 \\
+Số cạnh dòng tiền & 234.355 \\
+Số time step (mỗi step khoảng 2 tuần) & 49 \\
+Số đặc trưng mỗi giao dịch (không tính Time step) & 182 \\
+\quad Local / Aggregate / Augmented & 93 / 72 / 17 \\
+Giao dịch illicit / licit / unknown & 4.545 / 42.019 / 157.205 \\
+\bottomrule
+\end{tabular}
+\caption{Quy mô tập giao dịch Elliptic++.}
+\label{tab:data-overview}
+\end{table}
+
+\section{Đặc trưng}
+Đặc trưng chia thành ba nhóm:
+\begin{itemize}\sloppy
+\item \textbf{93 đặc trưng local}: thông tin của chính giao dịch (số đầu vào/ra, phí, khối lượng\ldots).
+\item \textbf{72 đặc trưng aggregate}: thống kê tổng hợp từ các giao dịch láng giềng cách một bước.
+\item \textbf{17 đặc trưng augmented} do Elliptic++ bổ sung: \code{in\_txs\_degree}, \code{out\_txs\_degree},
+  \code{total\_BTC}, \code{fees}, \code{size}, \code{num\_input\_addresses}, \code{num\_output\_addresses},
+  và năm thống kê min, max, mean, median, total của lượng BTC vào (\code{in\_BTC\_*}) và ra (\code{out\_BTC\_*}).
+  Trong đó 12 cột có đơn vị BTC.
+\end{itemize}
+
+165 đặc trưng gốc (local và aggregate) đã được ẩn danh và \emph{chuẩn hoá sẵn trên toàn bộ dữ liệu}: trên cả 49 step,
+trung bình bằng 0,0000 và độ lệch chuẩn bằng 1,0000, trong khi trung bình riêng step 1--29 là 0,0713. Nghĩa là
+nhà cung cấp đã dùng thống kê của cả tập test để chuẩn hoá. Đây là một rò rỉ nhỏ có sẵn mà nhóm không sửa được.
+Mức ảnh hưởng thấp vì đây chỉ là phép dời và co giãn giống nhau cho mọi dòng, không làm lộ nhãn, và mô hình cây
+hoàn toàn không bị ảnh hưởng. Bài báo gốc không nhắc tới điểm này.
+
+\textbf{Time step không được dùng làm đặc trưng.} Tập test gồm các step mô hình chưa từng thấy. Nếu dùng step làm
+đặc trưng, mô hình có thể học kiểu ``step càng lớn càng ít gian lận'', một quy luật chỉ đúng ngẫu nhiên trên dữ liệu
+này. Time step chỉ dùng để chia tập.
+
+\section{Nhãn và dữ liệu thiếu}
+Nhãn gốc được mã hoá lại: illicit $=1$, licit $=0$, unknown $=-1$ (không tính vào huấn luyện). Có 965 giao dịch
+(0,47\%) thiếu đúng 17 đặc trưng augmented, các cột khác đầy đủ. Không giao dịch thiếu nào là illicit
+(Bảng~\ref{tab:missing}). Theo bài báo, góc nhìn bảng chỉ giữ giao dịch có nhãn và đủ đặc trưng, tổng cộng
+\so{46.045} giao dịch (4.545 illicit và 41.500 licit). Mọi mô hình trong báo cáo được chấm điểm trên cùng tập này.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Nhãn & Đủ đặc trưng & Thiếu 17 augmented & Tổng & Tỉ lệ \\
+\midrule
+illicit & 4.545 & 0 & 4.545 & 2,2\% \\
+licit & 41.500 & 519 & 42.019 & 20,6\% \\
+unknown & 156.759 & 446 & 157.205 & 77,1\% \\
+\bottomrule
+\end{tabular}
+\caption{Phân bố nhãn và dữ liệu thiếu.}
+\label{tab:missing}
+\end{table}
+
+\section{Phân bố nhãn theo thời gian}
+Hình~\ref{fig:labels} và Bảng~\ref{tab:label-shift} cho thấy phát hiện quan trọng nhất khi khảo sát dữ liệu:
+\textbf{tỉ lệ gian lận thay đổi rất mạnh theo thời gian}. Tỉ lệ này cao nhất 36,0\% ở step 13 và thấp nhất 0,3\% ở step 46.
+Train (step 1--29) có khoảng 10,9\% gian lận, val (30--34) khoảng 16,8\%, còn giai đoạn cuối của test
+(43--49) chỉ 2,5\%. Tỉ lệ licit\,:\,illicit tăng từ khoảng 8\,:\,1 lên 39\,:\,1. Hiện tượng này gọi là
+\emph{label shift} (dịch chuyển phân phối nhãn).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig1_labels_by_step.png}
+\caption{Số giao dịch theo nhãn (trên) và tỉ lệ illicit trong giao dịch có nhãn (dưới) theo từng time step.
+Nền xanh nhạt là val, nền xám là test.}
+\label{fig:labels}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Giai đoạn & illicit & licit & unknown & \% illicit & licit\,:\,illicit \\
+\midrule
+Train (1--29) & 2.871 & 23.510 & 94.423 & 10,9 & 8\,:\,1 \\
+Val (30--34) & 591 & 2.922 & 11.948 & 16,8 & 5\,:\,1 \\
+Test (35--49) & 1.083 & 15.587 & 50.834 & 6,5 & 14\,:\,1 \\
+\quad Test đầu (35--42) & 914 & 9.069 & 27.837 & 9,2 & 10\,:\,1 \\
+\quad Test cuối (43--49) & 169 & 6.518 & 22.997 & 2,5 & 39\,:\,1 \\
+\bottomrule
+\end{tabular}
+\caption{Tỉ lệ gian lận theo giai đoạn (giao dịch có nhãn).}
+\label{tab:label-shift}
+\end{table}
+
+Bảng~\ref{tab:label-shift} tính trên mọi giao dịch có nhãn. Các bảng còn lại của báo cáo chỉ tính giao dịch có nhãn \emph{và} đủ đặc trưng (góc nhìn bảng),
+nên tỉ lệ có thể chênh 0,1--0,2 điểm phần trăm (ví dụ test 6,5\% so với 6,6\%; test cuối 2,5\% so với 2,6\%).
+
+Hệ quả trực tiếp: precision rất nhạy với tỉ lệ lớp. Với cùng một mô hình, khi gian lận hiếm hơn thì số báo động
+nhầm so với số ca đúng tăng lên, nên precision giảm. Ngưỡng tối ưu chọn trên val (nhiều gian lận) vì thế sẽ quá thấp
+cho test.
+
+\section{Hành vi đặc trưng theo thời gian}
+Hình~\ref{fig:trends} vẽ median của lớp illicit và licit theo từng step cho bốn đặc trưng quan trọng nhất theo bài
+báo (Local 53, Local 55, Aggregate 39, \code{size}) và một đặc trưng kém nhất (Local 15). Suốt step 1--42, median của
+illicit ở Local 53 và Local 55 nằm sát mức sàn, thấp hơn licit rõ rệt. Từ step 43, đường illicit đi lên và gần
+chạm đường licit. Bảng~\ref{tab:separation} định lượng mức tách biệt (hiệu median illicit và licit chia cho IQR):
+cả bốn đặc trưng quan trọng \emph{đổi dấu} ở test cuối. Đây là dấu hiệu sớm của concept drift, được kiểm định kỹ ở
+Mục~\ref{sec:res-drift}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig2_feature_trends.png}
+\caption{Median theo step của lớp illicit (cam) và licit (xanh) cho năm đặc trưng.}
+\label{fig:trends}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Giai đoạn & Local 53 & Local 55 & Aggregate 39 & size & Local 15 \\
+\midrule
+Train & $-0{,}48$ & $-0{,}46$ & $-0{,}18$ & $-0{,}52$ & 0,00 \\
+Val & $-0{,}51$ & $-0{,}49$ & $-0{,}18$ & $-0{,}22$ & 0,00 \\
+Test đầu (35--42) & $-0{,}59$ & $-0{,}52$ & $-0{,}22$ & $-0{,}11$ & 0,00 \\
+Test cuối (43--49) & $+0{,}20$ & $+0{,}17$ & $+0{,}11$ & $+0{,}66$ & 0,00 \\
+\bottomrule
+\end{tabular}
+\caption{Mức tách biệt illicit--licit (hiệu median chia IQR) theo giai đoạn; gần 0 là khó phân biệt.}
+\label{tab:separation}
+\end{table}
+
+\section{Chia dữ liệu theo thời gian}
+\label{sec:split}
+Dữ liệu được chia theo step, không xáo trộn: học từ quá khứ, dự đoán tương lai, đúng như một hệ thống vận hành
+thật. Tập test 35--49 giữ nguyên như bài báo để so sánh được, và chỉ được mở một lần ở cuối.
+
+\textbf{Vì sao không nới tập val.} Nhóm đã cân nhắc nới val từ 30--34 thành 25--34, nhưng số liệu cho thấy cách này còn tệ hơn:
+tỉ lệ illicit của val tăng lên 19,9\%, càng xa test (6,6\%), và train mất 5 step. Không đoạn nào trong
+step 1--34 có tỉ lệ illicit thấp như test. Vì vậy nhóm không tìm một val ``giống test'' mà dùng \textbf{kiểm định
+trượt ba fold} (rolling-origin): mỗi fold huấn luyện trên toàn bộ quá khứ và kiểm tra trên 5 step kế tiếp
+(Bảng~\ref{tab:folds}). Mọi lựa chọn dựa trên trung bình ba fold. Ba fold có tỉ lệ illicit khác nhau, nên một
+lựa chọn tốt đều trên cả ba ít bị ``khớp'' vào một tỉ lệ cụ thể. Tập hợp val của ba fold (step 20--34) được gọi là
+\emph{dữ liệu phát triển} (dev).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcrrcrr}
+\toprule
+Fold & Train & illicit & \% illicit & Val & illicit & \% illicit \\
+\midrule
+F1 & 1--19 & 1.511 & 8,4 & 20--24 & 708 & 12,7 \\
+F2 & 1--24 & 2.219 & 9,5 & 25--29 & 652 & 23,6 \\
+F3 & 1--29 & 2.871 & 10,9 & 30--34 & 591 & 17,0 \\
+\bottomrule
+\end{tabular}
+\caption{Ba fold kiểm định trượt (chỉ tính giao dịch có nhãn, đủ đặc trưng).}
+\label{tab:folds}
+\end{table}
+
+Ba giao thức đánh giá được dùng xuyên suốt (Bảng~\ref{tab:protocols}). Hai bảng kết quả tĩnh và online được báo cáo
+riêng vì giao thức online được dùng nhãn của các step test trước đó.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{lYYl}
+\toprule
+Giao thức & Huấn luyện trên & Đánh giá trên & Dùng để \\
+\midrule
+Phát triển & Train của từng fold & Val của fold & Chọn tham số, ngưỡng, đặc trưng, mô hình \\
+Tĩnh & Step 1--34 & Step 35--49; tách test đầu và test cuối & Báo cáo, so với bài báo \\
+Online & Mọi step $\le t-d$ & Step $t$, lần lượt $t=35,\dots,49$ & Thích nghi với drift \\
+\bottomrule
+\end{tabularx}
+\caption{Ba giao thức đánh giá.}
+\label{tab:protocols}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig3_splits.png}
+\caption{Các cách chia dữ liệu (trên) và tỉ lệ illicit theo step (dưới).}
+\label{fig:splits}
+\end{figure}
+
+\textbf{Kiểm tra rò rỉ.} Ở mọi cách chia, không tập nào trùng giao dịch với tập khác, các tập nối tiếp đúng thứ tự thời
+gian, và không có cạnh nào nối hai tập. Dữ liệu không có cạnh nối hai step khác nhau, nên đây thực chất là 49 đồ thị
+con độc lập.

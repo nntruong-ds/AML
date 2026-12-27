@@ -1,0 +1,697 @@
+\chapter{Kết quả thực nghiệm}
+\label{ch:results}
+
+Trừ khi ghi khác, kết quả là của giao thức tĩnh (huấn luyện step 1--34, kiểm tra step 35--49), chấm điểm trên 16.346 giao dịch
+test có nhãn và đủ đặc trưng (1.083 gian lận), trung bình $\pm$ độ lệch chuẩn qua các seed. ``Test đầu'' là step 35--42 (914 gian lận),
+``test cuối'' là step 43--49 (169 gian lận).
+
+% ================================================================================================
+\section{Tái hiện kết quả của bài báo}
+\label{sec:res-repro}
+Nhóm làm đúng như notebook gốc của bài báo: 46.045 giao dịch, MinMax 17 đặc trưng augmented trên toàn bộ dữ liệu, RF 50 cây,
+ngưỡng 0,5. Mỗi cấu hình chạy 30 seed với hai bộ đặc trưng: EC (165 đặc trưng gốc) và TX (182 đặc trưng). Kết quả ở Bảng~\ref{tab:repro}
+và Hình~\ref{fig:repro}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llccc}
+\toprule
+Bộ đặc trưng & Nguồn & Precision & Recall & F1 \\
+\midrule
+\multirow{3}{*}{EC (165)} & Bài báo (1 lần chạy) & 0,940 & 0,724 & 0,818 \\
+ & Tái hiện, trung bình & 0,944 $\pm$ 0,008 & 0,723 $\pm$ 0,003 & 0,819 $\pm$ 0,003 \\
+ & Tái hiện, [min; max] & [0,925; 0,960] & [0,717; 0,728] & [0,809; 0,825] \\
+\midrule
+\multirow{3}{*}{TX (182)} & Bài báo (1 lần chạy) & \textbf{0,975} & 0,719 & 0,828 \\
+ & Tái hiện, trung bình & \textbf{0,946} $\pm$ 0,011 & 0,722 $\pm$ 0,002 & 0,819 $\pm$ 0,004 \\
+ & Tái hiện, [min; max] & [0,918; 0,965] & [0,717; 0,727] & [0,809; 0,826] \\
+\bottomrule
+\end{tabular}
+\caption{Tái hiện RF của bài báo (Bảng 7 trong \cite{elmougy2023}) qua 30 seed.}
+\label{tab:repro}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig5_rf_reproduction.png}
+\caption{Phân bố kết quả RF qua 30 seed (hộp) so với con số bài báo công bố (sao).}
+\label{fig:repro}
+\end{figure}
+
+Recall và F1 khớp với bài báo, và RF trên EC khớp gần như tuyệt đối, nên pipeline dữ liệu là đúng. Tuy nhiên precision 0,975 trên TX
+\emph{không tái hiện được}: trung bình 30 seed chỉ 0,946 và giá trị cao nhất là 0,965. Bài báo chạy một lần và không cố định seed, nên nhiều
+khả năng con số đó là một lần chạy may mắn. Ngoài ra EC và TX gần như trùng nhau (F1 đều 0,819), tức
+\textbf{17 đặc trưng augmented gần như không giúp RF}; mức cải thiện 3,5 điểm precision mà bài báo báo cáo nằm trong biên độ ngẫu nhiên.
+Vì vậy mọi thí nghiệm sau chạy nhiều seed, và khi so với bài báo thì so với mức tái hiện (P 0,95 · R 0,72 · F1 0,82).
+
+% ================================================================================================
+\section{Baseline RF trong khung đánh giá}
+\label{sec:res-baseline}
+Bảng~\ref{tab:rf-folds} là mốc phát triển trên ba fold; kết quả thay đổi khá nhiều giữa các fold, nên dùng một fold duy nhất để chọn mô hình
+sẽ không đáng tin. Bảng~\ref{tab:rf-static} là kết quả test tĩnh. Kết quả trên toàn bộ test khớp với Mục~\ref{sec:res-repro}, nên tiền xử lý và cách
+chia mới không làm sai lệch gì.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Fold & Precision & Recall & F1 & PR-AUC & MCC \\
+\midrule
+F1 (val 20--24) & 0,983 & 0,687 & 0,809 & 0,847 & 0,802 \\
+F2 (val 25--29) & 0,985 & 0,919 & 0,951 & 0,986 & 0,938 \\
+F3 (val 30--34) & 0,984 & 0,930 & 0,956 & 0,985 & 0,948 \\
+\midrule
+Trung bình & 0,984 & 0,845 & 0,905 & 0,940 & 0,896 \\
+\bottomrule
+\end{tabular}
+\caption{RF baseline trên ba fold phát triển (10 seed).}
+\label{tab:rf-folds}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrccccc}
+\toprule
+Giai đoạn & $n$ & illicit & Precision & Recall & F1 & PR-AUC & MCC \\
+\midrule
+Test (35--49) & 16.346 & 1.083 & 0,952 & 0,722 & 0,821 & 0,787 & 0,819 \\
+Test đầu (35--42) & 9.749 & 914 & 0,977 & 0,852 & 0,910 & 0,913 & 0,904 \\
+Test cuối (43--49) & 6.597 & 169 & 0,126 & \textbf{0,018} & \textbf{0,031} & \textbf{0,043} & 0,038 \\
+\bottomrule
+\end{tabular}
+\caption{RF baseline trên test tĩnh (10 seed).}
+\label{tab:rf-static}
+\end{table}
+
+Khác biệt giữa hai giai đoạn rất lớn. Ở step 35--42 RF rất tốt (F1 0,910). Ở step 43--49 RF \textbf{gần như mất khả năng phát hiện}:
+recall 0,018, tức chỉ khoảng 3 trên 169 giao dịch gian lận bị bắt. PR-AUC 0,043 chỉ nhỉnh hơn mức đoán ngẫu nhiên khoảng 0,026. Hình~\ref{fig:rf-step}
+cho thấy recall gần như bằng 0 ở mọi step từ 43 trở đi. Các step 43, 44, 47, 48, 49 có 22--56 giao dịch gian lận, nên đây là sụp đổ thật,
+không phải do mẫu nhỏ. Con số tổng F1 khoảng 0,82 của bài báo che giấu điều này vì 84\% gian lận của test (914/1.083) nằm ở giai đoạn đầu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig6_rf_by_step.png}
+\caption{Recall và F1 của RF baseline theo từng step test (trên) và số giao dịch gian lận mỗi step (dưới).}
+\label{fig:rf-step}
+\end{figure}
+
+% ================================================================================================
+\section{Chẩn đoán drift}
+\label{sec:res-drift}
+
+\subsection{Đặc trưng ``đồng hồ''}
+Sáu đặc trưng aggregate có $\eta^2>0{,}5$. Riêng Aggregate 8, 10 và 7 có $\eta^2$ lần lượt 0,989, 0,985 và 0,967, tức chỉ cần biết step là đoán được giá
+trị. Chúng là biến thời gian trá hình dù Time step đã bị loại. RF hầu như không dựa vào chúng (thứ hạng độ quan trọng 57--77 trên 182), nên đây
+không phải nguyên nhân khiến RF sụp. Khi đo covariate drift, sáu đặc trưng này được loại ra; nếu giữ lại, domain classifier sẽ phân biệt mọi step
+với AUC bằng 1.
+
+\subsection{Covariate drift không giải thích được sự sụp đổ}
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\multirow{2}{*}{Giai đoạn} & \multicolumn{2}{c}{Domain classifier AUC} & \multicolumn{2}{c}{PSI trung vị} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Trung bình & Lớn nhất & Trung bình & Lớn nhất \\
+\midrule
+Train/val (step 10--34) & 0,934 & 0,994 & 0,058 & 0,144 \\
+Test đầu (35--42) & 0,972 & 0,994 & 0,053 & 0,118 \\
+Test cuối (43--49) & 0,950 & 0,983 & 0,045 & 0,075 \\
+\bottomrule
+\end{tabular}
+\caption{Covariate drift theo giai đoạn: mỗi step so với mọi step trước nó.}
+\label{tab:covariate}
+\end{table}
+
+Phân phối đặc trưng thay đổi ở \emph{mọi} step (domain classifier AUC luôn khoảng 0,9--0,99): mỗi step gần như là một ``thế giới'' riêng. Nhưng
+step 43--49 không drift mạnh hơn bình thường (Bảng~\ref{tab:covariate}, Hình~\ref{fig:covariate}). AUC và PSI ở test cuối còn thấp hơn test đầu, trong khi
+ở test đầu RF vẫn hoạt động tốt. Hệ quả thực tế: \textbf{chỉ giám sát phân phối đặc trưng sẽ không cảnh báo được sự cố này}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig7_covariate_drift.png}
+\caption[Domain classifier AUC, PSI trung vị và F1 của RF theo step]{Domain classifier AUC, PSI trung vị và F1 của RF theo step. Vùng xám là test cuối.}
+\label{fig:covariate}
+\end{figure}
+
+\subsection{Label shift chỉ giải thích một phần}
+Tỉ lệ illicit giảm từ 11,7\% (train 1--34) xuống 9,4\% (test đầu) và 2,6\% (test cuối), tức giảm khoảng 4,5 lần. Label shift đơn thuần chỉ làm
+giảm precision; nó không thể làm recall về gần 0. Nếu giao dịch gian lận cuối kỳ vẫn giống gian lận trong train, mô hình vẫn sẽ bắt được chúng dù
+chúng ít đi.
+
+\subsection{Concept drift là nguyên nhân chính}
+\begin{table}[H]
+\centering
+\begin{tabular}{lrcc}
+\toprule
+Nhóm giao dịch test & Số GD & \makecell{\% láng giềng\\là illicit} & \makecell{\% GD có đa số\\láng giềng illicit} \\
+\midrule
+Illicit, test đầu (35--42) & 914 & 76,0 & 77,6 \\
+Illicit, test cuối (43--49) & 169 & \textbf{8,8} & \textbf{3,6} \\
+Licit, test đầu (35--42) & 8.835 & 6,6 & 3,5 \\
+Licit, test cuối (43--49) & 6.428 & 5,8 & 2,4 \\
+\bottomrule
+\end{tabular}
+\caption{Láng giềng gần nhất (k = 10) trong train của các giao dịch test.}
+\label{tab:knn}
+\end{table}
+
+Bảng~\ref{tab:knn} là bằng chứng then chốt. Với giao dịch gian lận ở test đầu, 76\% láng giềng gần nhất trong train là gian lận. Ở test cuối chỉ còn
+8,8\%, gần bằng mức của giao dịch hợp pháp (khoảng 6\%). Xét theo đặc trưng, \textbf{gian lận cuối kỳ trông giống giao dịch hợp pháp trong quá khứ}:
+cùng một vùng đặc trưng, trước đây là licit, nay lại có nhãn illicit.
+
+Kiểm định KS trên 20 đặc trưng mà RF dựa vào nhiều nhất cho cùng kết luận (Hình~\ref{fig:ks}). Phân phối của lớp illicit thay đổi rất mạnh giữa train và
+test cuối (KS trung vị 0,62), còn lớp licit chỉ thay đổi nhẹ (0,14). 19/20 đặc trưng có KS của lớp illicit lớn hơn của lớp licit, và mọi thay đổi ở lớp illicit đều có ý nghĩa thống kê sau hiệu chỉnh Bonferroni. Drift
+\emph{tập trung vào chính lớp gian lận và đánh trúng các đặc trưng mô hình dựa vào nhiều nhất}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig8_concept_drift_ks.png}
+\caption{Thống kê KS giữa train và test cuối của 12 đặc trưng quan trọng nhất, cho lớp illicit (cam) và licit (xanh).}
+\label{fig:ks}
+\end{figure}
+
+Cuối cùng, RF chấm giao dịch gian lận cuối kỳ với điểm trung vị 0,064 (trung bình 0,088), gần mức của giao dịch hợp pháp (trung bình 0,059), trong khi
+gian lận ở test đầu có trung vị 0,953. Muốn bắt chúng phải hạ ngưỡng xuống khoảng 0,05, khi đó hàng nghìn giao dịch hợp pháp cũng bị gắn cờ. Vì vậy
+\textbf{chỉnh ngưỡng hay đổi trọng số lớp sẽ không cứu được test cuối}.
+
+\begin{ketluan}[Kết luận về drift]
+\begin{tabularx}{\linewidth}{lYY}
+Loại drift & Có xảy ra ở step 43--49? & Giải thích sự sụp đổ? \\
+\midrule
+Covariate & Có, nhưng ở mọi step đều vậy & Không \\
+Label shift & Có, giảm khoảng 4,5 lần & Một phần: kéo precision xuống \\
+Concept & Có, rất mạnh, tập trung ở lớp illicit & \textbf{Có, nguyên nhân chính} \\
+\end{tabularx}
+\end{ketluan}
+
+% ================================================================================================
+\section{Xử lý lệch nhãn}
+\label{sec:res-imbalance}
+\begin{table}[H]
+\centering
+\begin{tabular}{llccccc}
+\toprule
+Mô hình & Kỹ thuật & F1 & F2 & F3 & \makecell{Trung\\bình} & \makecell{So với\\không xử lý} \\
+\midrule
+\multirow{4}{*}{RF} & Không xử lý & 0,8484 & 0,9867 & 0,9850 & 0,9400 & -- \\
+ & Trọng số lớp & 0,8437 & 0,9848 & 0,9864 & 0,9383 & $-0{,}0017$ \\
+ & Undersampling & 0,8385 & 0,9795 & 0,9792 & 0,9324 & $-0{,}0076$ \\
+ & SMOTE & 0,8515 & 0,9885 & 0,9868 & 0,9422 & $+0{,}0022$ \\
+\midrule
+\multirow{8}{*}{XGB} & Không xử lý & 0,8647 & 0,9843 & 0,9781 & 0,9424 & -- \\
+ & Trọng số lớp & 0,8625 & 0,9893 & 0,9914 & 0,9477 & $+0{,}0053$ \\
+ & Undersampling & 0,8680 & 0,9779 & 0,9622 & 0,9360 & $-0{,}0064$ \\
+ & \textbf{SMOTE} & 0,8741 & 0,9886 & 0,9901 & \textbf{0,9510} & $\mathbf{+0{,}0086}$ \\
+ & Focal ($\gamma$=1, $\alpha$=0,5) & 0,8520 & 0,9830 & 0,9282 & 0,9210 & $-0{,}0213$ \\
+ & Focal ($\gamma$=2, $\alpha$=0,25) & 0,8555 & 0,8305 & 0,8547 & 0,8469 & $-0{,}0955$ \\
+ & Focal ($\gamma$=2, $\alpha$=0,5) & 0,8547 & 0,9865 & 0,9842 & 0,9418 & $-0{,}0006$ \\
+ & Focal ($\gamma$=2, $\alpha$=0,75) & 0,8415 & 0,9296 & 0,9740 & 0,9150 & $-0{,}0273$ \\
+\bottomrule
+\end{tabular}
+\caption{PR-AUC trên dev (trung bình 3 fold, 5 seed) của các kỹ thuật cân bằng.}
+\label{tab:imb-dev}
+\end{table}
+
+Với RF, không kỹ thuật nào vượt mức 0,005, nên RF giữ ``không xử lý'' (Bảng~\ref{tab:imb-dev}, Hình~\ref{fig:imb}). Với XGB, SMOTE (+0,0086) và trọng số
+lớp (+0,0053) đều vượt mức; SMOTE tốt nhất và tốt hơn ở cả ba fold nên được chọn. Undersampling kém ở cả hai mô hình vì vứt khoảng 87\% giao dịch
+licit. Focal loss không giúp XGB. Đáng chú ý là $\alpha=0{,}25$ nghĩa là \emph{giảm} trọng số lớp gian lận, đi ngược mục tiêu; giá trị mặc định này được chọn cho
+bài toán nhận dạng ảnh trong bài báo gốc về focal loss. Mức cải thiện tối đa chỉ khoảng 0,009 PR-AUC.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig12_imbalance_dev.png}
+\caption[PR-AUC dev của các kỹ thuật cân bằng]{PR-AUC dev của các kỹ thuật cân bằng. Nét đứt: không xử lý; nét chấm: mức cần vượt (+0,005).}
+\label{fig:imb}
+\end{figure}
+
+\textbf{Chọn ngưỡng.} Với kỹ thuật đã chọn, ngưỡng 0,5 đã gần tối ưu. RF không xử lý có F1 LOFO cao nhất ở ngưỡng 0,5 (0,908); các cách tối ưu ngưỡng
+đều kém hơn (0,898--0,903). XGB với SMOTE cho F1 LOFO 0,916--0,918 ở mọi cách chọn, chênh dưới 0,005, nên giữ 0,5. Kỹ thuật cân bằng làm dịch chuyển ngưỡng
+tối ưu (trọng số lớp với RF: khoảng 0,27--0,31; undersampling: khoảng 0,7--0,96), nên kỹ thuật và ngưỡng phải được chọn cùng nhau.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig13_threshold_shift.png}
+\caption[F1 theo ngưỡng trên ba fold val và trên test (chỉ để phân tích)]{F1 theo ngưỡng trên ba fold val và trên test (chỉ để phân tích). Đỉnh trên test dịch sang phải do label shift.}
+\label{fig:thr-shift}
+\end{figure}
+
+Hình~\ref{fig:thr-shift} giải thích vì sao ngưỡng chọn trên val khó chuyển sang test. Trên val (13--24\% illicit), F1 đạt đỉnh ở ngưỡng thấp (XGB
+khoảng 0,1--0,2). Trên test (khoảng 7\% illicit), đỉnh dịch hẳn sang phải (XGB khoảng 0,88). Ví dụ, XGB không xử lý với ngưỡng tối ưu trên val chỉ đạt F1 test
+khoảng 0,70--0,74, trong khi ngưỡng 0,5 đạt 0,794. Leave-one-fold-out không phát hiện được vấn đề này vì cả ba fold đều có tỉ lệ gian lận cao hơn test.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{lYcccc}
+\toprule
+Mô hình & Cấu hình & Precision & F1 test & \makecell{F1\\test đầu} & \makecell{F1\\test cuối} \\
+\midrule
+RF & Không xử lý, ngưỡng 0,5 (bài báo, trùng công thức) & 0,950 & 0,820 & 0,909 & 0,031 \\
+XGB & Không xử lý, ngưỡng 0,5 (bài báo) & 0,870 & 0,794 & 0,898 & 0,033 \\
+XGB & \textbf{SMOTE, ngưỡng 0,5} (công thức) & 0,922 & \textbf{0,814} & 0,907 & 0,038 \\
+\bottomrule
+\end{tabularx}
+\caption{Test tĩnh: cấu hình bài báo so với công thức chọn trên dev.}
+\label{tab:imb-test}
+\end{table}
+
+SMOTE nâng F1 test của XGB từ 0,794 lên 0,814, chủ yếu nhờ precision (0,870 lên 0,922) (Bảng~\ref{tab:imb-test}). Công thức chọn trên dev đạt gần bằng tổ hợp tốt
+nhất có thể nếu nhìn đáp án test (RF 0,820 so với 0,820; XGB 0,814 so với 0,815). Test cuối vẫn thất bại (F1 khoảng 0,03--0,04), đúng như chẩn đoán ở
+Mục~\ref{sec:res-drift}.
+
+% ================================================================================================
+\section{Chọn đặc trưng}
+\label{sec:res-fs}
+Ba cách đo độ quan trọng chỉ đồng thuận ở mức vừa phải (tương quan Spearman 0,27--0,50); riêng XGB gain dồn khoảng 34\% tổng độ quan trọng vào một đặc
+trưng \code{size}. Các đặc trưng quan trọng nhất gồm \code{size}, Local 52, 53, 5, 49 và Aggregate 70, khớp với nhóm quan trọng trong bài báo. Trên train 1--34
+có 5 đặc trưng ``đồng hồ'' (Aggregate 7, 8, 10, 43, 46; Aggregate 44 không còn vượt ngưỡng vì ở đây $\eta^2$ chỉ tính trên train, còn Mục~\ref{sec:res-drift} tính trên cả 49 step), 22 đặc trưng có PSI $>0{,}25$, và 93/183 đặc trưng có quan hệ với nhãn nhất quán. Các đặc trưng quan
+trọng nhất cũng là các đặc trưng ổn định nhất trong quá khứ: trong top 20, độ nhất quán trung vị là 0,97.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{fig14_topk_curve.png}
+\caption[PR-AUC dev theo số đặc trưng giữ lại $K$]{PR-AUC dev theo số đặc trưng giữ lại $K$. Nét chấm là $K$ được chọn.}
+\label{fig:topk}
+\end{figure}
+
+PR-AUC trên dev bão hoà rất nhanh (Hình~\ref{fig:topk}): RF với 30 đặc trưng đạt 0,938 (đủ 183 cột: 0,9405); XGB với 50 đặc trưng đạt 0,951, bằng bộ đầy đủ. Với
+$K\ge30$ các điểm chỉ chênh khoảng 0,003, ngang dao động giữa seed. Theo quy tắc ``$K$ nhỏ nhất kém không quá 0,005'', $K=30$ cho RF và $K=50$ cho XGB.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrcccc}
+\toprule
+Mô hình & Bộ & \makecell{Số\\cột} & \makecell{PR-AUC\\dev} & \makecell{Precision\\test} & \makecell{F1\\test} & \makecell{PR-AUC\\test} \\
+\midrule
+\multirow{6}{*}{RF} & V0. Đầy đủ & 183 & 0,9400 & 0,950 & 0,820 & 0,786 \\
+ & EC. Chỉ đặc trưng gốc & 165 & 0,9400 & 0,944 & 0,820 & 0,789 \\
+ & V1. Bỏ ``đồng hồ'' & 178 & 0,9390 & 0,963 & 0,824 & 0,785 \\
+ & V2. Top-$K$ & 30 & 0,9406 & 0,805 & 0,757 & 0,770 \\
+ & V3. Top-$K$ bền vững & 29 & 0,9377 & 0,804 & 0,755 & 0,771 \\
+ & V4. Chỉ bền vững & 91 & 0,9374 & 0,930 & 0,812 & 0,785 \\
+\midrule
+\multirow{6}{*}{XGB} & V0. Đầy đủ & 183 & 0,9510 & 0,922 & 0,814 & 0,814 \\
+ & EC. Chỉ đặc trưng gốc & 165 & 0,9501 & 0,890 & 0,803 & 0,815 \\
+ & V1. Bỏ ``đồng hồ'' & 178 & 0,9519 & 0,918 & 0,812 & 0,818 \\
+ & V2. Top-$K$ & 50 & 0,9509 & 0,846 & 0,781 & 0,822 \\
+ & V3. Top-$K$ bền vững & 45 & 0,9538 & 0,779 & 0,753 & 0,808 \\
+ & V4. Chỉ bền vững & 91 & 0,9519 & 0,810 & 0,767 & 0,815 \\
+\bottomrule
+\end{tabular}
+\caption{Các bộ đặc trưng: số cột, PR-AUC dev và kết quả test (35--49).}
+\label{tab:fs}
+\end{table}
+
+Trên dev mọi bộ nằm trong khoảng $\pm0{,}003$ so với V0, ngang mức nhiễu (Bảng~\ref{tab:fs}). Quy tắc đặt trước ``ưu tiên bộ nhỏ hơn nếu kém không quá 0,005''
+chọn V3 cho cả hai mô hình. Trên test, V3 làm F1 giảm mạnh (RF 0,820 → 0,755; XGB 0,814 → 0,753), chủ yếu do precision (RF 0,950 → 0,804), trong khi PR-AUC giảm
+ít hơn nhiều. Khi chỉ còn ít đặc trưng, nhiều giao dịch hợp pháp ở test ``trông giống'' gian lận trên các đặc trưng còn lại, và tỉ lệ gian lận thấp ở test khuếch đại
+hiệu ứng này. Loại bỏ nhẹ (V1, EC, V4) gần như không đổi gì; RF với V1 còn nhỉnh hơn V0 một chút.
+
+Nhóm nhận thấy hai quy tắc đã dùng không nhất quán với nhau. Bước 6 dùng ``giữ mặc định trừ khi cải thiện $\ge0{,}005$'', còn bước 7 dùng ``ưu tiên bộ nhỏ nếu kém không
+quá 0,005''. Khi mọi khác biệt đều dưới mức nhiễu, quy tắc thứ hai để tiêu chí ``càng gọn càng tốt'' quyết định và chọn bộ rủi ro nhất. Theo quy tắc chung của dự án,
+V0 sẽ được giữ. Nhóm dùng \textbf{V0 (đủ 183 cột)} cho các bước sau và ghi rõ rằng quyết định này được đưa ra \emph{sau khi} đã xem test của bước 7. Bước 7
+vì vậy được trình bày như một \emph{kết quả âm tính}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{fig15_stability_vs_drift.png}
+\caption{30 đặc trưng quan trọng nhất: độ nhất quán trên train 1--34 so với mức drift của lớp illicit ở test cuối.}
+\label{fig:stab}
+\end{figure}
+
+Độ bền vững đo trên quá khứ \emph{không báo trước} được drift ở cuối kỳ (Hình~\ref{fig:stab}). Tương quan Spearman giữa độ nhất quán trên train và KS của lớp illicit
+ở test cuối là $\rho=-0{,}02$ ($p=0{,}91$). 20/30 đặc trưng quan trọng nhất có độ nhất quán $\ge0{,}9$, nhưng 14 trong số đó đổi hành vi mạnh ở cuối kỳ
+(KS $\ge0{,}5$); ví dụ \code{size} có độ nhất quán 1,00 nhưng KS 0,81. Drift ở step 43 là một thay đổi đột ngột, nên không phương pháp chọn đặc trưng nào dựa
+trên dữ liệu quá khứ có thể phòng ngừa nó.
+
+% ================================================================================================
+\section{So sánh mô hình và ensemble}
+\label{sec:res-models}
+Áp đúng quy tắc của bước 6 cho LR và MLP. Với LR, SMOTE tăng PR-AUC dev 0,0093 (0,7979 → 0,8073 ở giai đoạn sàng lọc 3 seed; 0,809 khi chạy đủ 5 seed). Ngưỡng ``F1 từng fold'' (khoảng 0,92) tăng F1 LOFO từ 0,671 lên 0,797, vì LR sau
+SMOTE cho xác suất bị thổi phồng. Đây là trường hợp duy nhất trong dự án mà quy tắc chọn đổi ngưỡng khỏi 0,5. Với MLP, SMOTE (+0,0038) và oversampling (+0,0016) chưa
+đạt 0,005, nên giữ không xử lý và ngưỡng 0,5. Undersampling tiếp tục là lựa chọn tệ nhất (LR $-0{,}12$; MLP $-0{,}14$).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+Mô hình & \makecell{PR-AUC\\dev} & Precision & Recall & F1 & PR-AUC & \makecell{F1\\test đầu} & \makecell{F1\\test cuối} \\
+\midrule
+LR (SMOTE, ngưỡng $\approx$ 0,92) & 0,809 & 0,410 & 0,610 & 0,491 & 0,324 & 0,584 & 0,033 \\
+RF & 0,940 & 0,950 & 0,721 & 0,820 & 0,786 & 0,909 & 0,031 \\
+\textbf{XGB (SMOTE)}$^{\ast}$ & \textbf{0,951} & 0,922 & 0,728 & 0,814 & \textbf{0,814} & 0,907 & 0,038 \\
+MLP & 0,858 & 0,615 & 0,663 & 0,637 & 0,480 & 0,774 & 0,016 \\
+\midrule
+\multicolumn{8}{l}{\emph{Bỏ phiếu cứng}} \\
+RF+XGB & 0,949 & 0,980 & 0,716 & 0,827 & 0,799 & 0,913 & 0,033 \\
+RF+MLP & 0,938 & 0,985 & 0,645 & 0,779 & 0,772 & 0,861 & 0,032 \\
+MLP+XGB & 0,945 & 0,974 & 0,649 & 0,779 & 0,790 & 0,862 & 0,031 \\
+RF+MLP+XGB & 0,946 & 0,962 & 0,727 & 0,828 & 0,793 & 0,915 & 0,032 \\
+\midrule
+\multicolumn{8}{l}{\emph{Trung bình xác suất}} \\
+RF+XGB & 0,949 & 0,951 & 0,725 & 0,823 & 0,799 & 0,913 & 0,033 \\
+RF+MLP & 0,938 & 0,944 & 0,670 & 0,784 & 0,772 & 0,869 & 0,030 \\
+MLP+XGB & 0,945 & 0,802 & 0,702 & 0,748 & 0,790 & 0,871 & 0,021 \\
+RF+MLP+XGB & 0,946 & 0,961 & 0,727 & 0,828 & 0,793 & 0,914 & 0,032 \\
+\bottomrule
+\end{tabular}
+\caption[So sánh mô hình trên test tĩnh (5 seed)]{So sánh mô hình trên test tĩnh (5 seed). Cột PR-AUC dev là thước đo duy nhất dùng để chọn mô hình; $^{\ast}$ mô hình được chọn.}
+\label{tab:models}
+\end{table}
+
+\textbf{Mô hình được chọn là XGB với SMOTE và ngưỡng 0,5}, vì có PR-AUC dev cao nhất (0,951) (Bảng~\ref{tab:models}). Các ensemble RF+XGB (0,949) và RF+MLP+XGB (0,946) kém không quá 0,005, nên theo
+quy tắc ưu tiên mô hình đơn giản hơn. Trên test, ensemble tốt nhất nhỉnh hơn XGB khoảng 0,013 F1 (0,828), nhưng dev không cho thấy lợi thế này. Nếu chọn theo
+test, kết quả sẽ lạc quan giả tạo. Bỏ phiếu cứng tốt hơn hoặc ngang trung bình xác suất ở hầu hết tổ hợp (rõ nhất với MLP+XGB: 0,779 so với 0,748). Lý do là bỏ phiếu cứng
+hai mô hình yêu cầu cả hai cùng báo, nên tăng precision; khi test có ít gian lận hơn val, tính ``khó tính'' này có lợi. Mọi mô hình, đơn hay ensemble, đều sụp ở test cuối
+(Hình~\ref{fig:models-step}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{Mô hình} & \multicolumn{3}{c}{Bài báo (1 lần chạy)} & \multicolumn{3}{c}{Dự án (5 seed)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & P & R & F1 & P & R & F1 \\
+\midrule
+LR & 0,328 & 0,707 & 0,448 & 0,410 & 0,610 & 0,491 \\
+RF & 0,975 & 0,719 & 0,828 & 0,950 & 0,721 & 0,820 \\
+XGB & 0,793 & 0,718 & 0,754 & 0,922 & 0,728 & \textbf{0,814} \\
+MLP & 0,611 & 0,613 & 0,612 & 0,615 & 0,663 & 0,637 \\
+RF+XGB & 0,977 & 0,706 & 0,820 & 0,980 & 0,716 & 0,827 \\
+RF+MLP & 0,989 & 0,635 & 0,773 & 0,985 & 0,645 & 0,779 \\
+MLP+XGB & 0,974 & 0,596 & 0,739 & 0,974 & 0,649 & 0,779 \\
+RF+MLP+XGB & 0,962 & 0,723 & 0,826 & 0,962 & 0,727 & 0,828 \\
+\bottomrule
+\end{tabular}
+\caption{So với bài báo (bộ TX; ensemble của bài báo dùng bỏ phiếu cứng).}
+\label{tab:vs-paper}
+\end{table}
+
+So với bài báo (Bảng~\ref{tab:vs-paper}), kết quả khớp với RF (0,820 so với 0,828; bài báo chỉ chạy một lần) và các ensemble chứa RF (chênh $\le0{,}007$), và \textbf{tốt hơn rõ} với XGB (+0,060), LR (+0,043), MLP (+0,025)
+và MLP+XGB (+0,040). Nguyên nhân là tiền xử lý log (giúp LR và MLP), SMOTE (giúp XGB), và khác biệt phiên bản thư viện XGBoost.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig16_models_by_step.png}
+\caption{F1 theo step trên test của các mô hình đơn.}
+\label{fig:models-step}
+\end{figure}
+
+\textbf{Dùng giao dịch unknown bằng self-training.} Mô hình gốc gán nhãn giả cho unknown thuộc các step train khi xác suất $\ge0{,}95$ (illicit) hoặc $\le0{,}01$ (licit),
+rồi huấn luyện lại. Trên train 1--34, XGB gán khoảng 76,6 nghìn nhãn giả licit nhưng chỉ khoảng 2,6 nghìn illicit, trên tổng số 106.371 unknown.
+PR-AUC dev \emph{giảm} ở cả hai mô hình (RF 0,9400 → 0,9281; XGB 0,9510 → 0,9433), nên self-training không được chấp nhận. Các giao dịch được gán nhãn giả là ca mô hình
+đã chắc chắn, nên không dạy thêm điều gì mới, và lượng nhãn giả licit rất lớn làm lệch tỉ lệ lớp. Trên test, XGB self-training có PR-AUC nhỉnh hơn (0,827 so với 0,814)
+nhưng theo quy tắc không được chọn dựa trên test, và F1 test cuối vẫn chỉ khoảng 0,05.
+
+\begin{ketluan}[Kết luận các bước tinh chỉnh (bước 6--8)]
+Mọi tinh chỉnh trên mô hình dạng bảng chỉ thay đổi F1 khoảng 0,01--0,02. Các tinh chỉnh đó gồm xử lý lệch nhãn, chọn ngưỡng, chọn đặc trưng, chọn mô hình, ensemble và dùng unknown. Không tinh chỉnh nào chạm tới vấn đề thật là concept drift ở step 43--49.
+\end{ketluan}
+
+% ================================================================================================
+\section{Thích nghi drift bằng giao thức online}
+\label{sec:res-online}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Cấu hình & \makecell{PR-AUC\\dev} & \makecell{F1 dev\\(ngưỡng 0,5)} & \makecell{So với\\mở rộng} \\
+\midrule
+\textbf{Cửa sổ mở rộng} (được chọn) & 0,9814 & 0,9406 & -- \\
+Trượt 5 step & 0,9695 & 0,9187 & $-0{,}0119$ \\
+Trượt 10 step & 0,9786 & 0,9323 & $-0{,}0028$ \\
+Trượt 15 step & 0,9844 & 0,9480 & $+0{,}0030$ \\
+Decay 0,8 & 0,9714 & 0,9164 & $-0{,}0100$ \\
+Decay 0,9 & 0,9796 & 0,9399 & $-0{,}0018$ \\
+Decay 0,95 & 0,9819 & 0,9444 & $+0{,}0005$ \\
+\bottomrule
+\end{tabular}
+\caption{Chọn cách cập nhật trên giai đoạn phát triển (step 20--34), XGB với SMOTE, $d=1$.}
+\label{tab:online-config}
+\end{table}
+
+Trượt 15 step nhỉnh nhất (+0,003) nhưng chưa đạt 0,005, nên \textbf{giữ cửa sổ mở rộng} (Bảng~\ref{tab:online-config}). ``Quên'' quá nhanh gây hại (trượt 5 step: $-0{,}012$;
+decay 0,8: $-0{,}010$), vì các kiểu gian lận trong quá khứ vẫn tái xuất hiện. Ngưỡng cuộn kém hơn ngưỡng cố định 0,5 trên dev (F1 0,934 so với 0,941), nên giữ 0,5. Ngưỡng cuộn rất nhiễu, và ở cuối kỳ nó còn \emph{giảm} dù tỉ lệ gian lận giảm. Nguyên nhân là có hai lực kéo ngược chiều: label shift (ít gian lận hơn) muốn tăng ngưỡng,
+còn concept drift (gian lận mới bị chấm điểm thấp) muốn giảm ngưỡng. Một quy tắc đơn giản dựa trên F1 gần đây không tách được hai hiệu ứng này.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{Cách} & \multicolumn{2}{c}{Test (35--49)} & \multicolumn{2}{c}{Test đầu (35--42)} & \multicolumn{2}{c}{Test cuối (43--49)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & F1 & PR-AUC & F1 & PR-AUC & F1 & PR-AUC \\
+\midrule
+XGB tĩnh & 0,815 & 0,819 & 0,907 & 0,927 & 0,039 & 0,075 \\
+\textbf{XGB online ($d=1$)} & \textbf{0,869} & \textbf{0,915} & \textbf{0,915} & \textbf{0,942} & \textbf{0,540} & \textbf{0,712} \\
+RF online ($d=1$) & 0,843 & 0,877 & 0,914 & 0,923 & 0,226 & 0,475 \\
+\bottomrule
+\end{tabular}
+\caption{Giao thức online so với tĩnh trên test (2 seed; vì vậy XGB tĩnh ở đây chênh chút ít so với Bảng~\ref{tab:models}).}
+\label{tab:online-test}
+\end{table}
+
+Cập nhật mô hình cải thiện mạnh, gần như toàn bộ nhờ giai đoạn drift (Bảng~\ref{tab:online-test}). Ở test cuối, PR-AUC tăng khoảng 9,5 lần (0,075 → 0,712) và F1 từ 0,039 lên 0,540,
+với precision rất cao (0,922) và recall vừa phải (0,382). Ở test đầu chỉ tăng nhẹ (+0,008): khi chưa có drift, mô hình huấn luyện một lần vẫn dùng tốt. XGB thích nghi
+nhanh hơn RF rõ rệt. XGB (boosting) xây cây mới tập trung vào các mẫu bị đoán sai, nên vài chục giao dịch kiểu mới vừa có nhãn được chú ý ngay. RF lấy trung bình nhiều
+cây độc lập, phần lớn bị chi phối bởi kiểu gian lận cũ chiếm đa số. Lưu ý rằng giao thức online dùng nhãn của các step test trước đó, nên không so trực tiếp với giao thức tĩnh.
+Hai giao thức trả lời hai câu hỏi khác nhau: ``một mô hình huấn luyện một lần dùng được bao lâu?'' và ``nếu cập nhật liên tục thì có theo kịp gian lận mới không?''.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{Độ trễ nhãn} & \multicolumn{2}{c}{Test (35--49)} & \multicolumn{2}{c}{Test đầu} & \multicolumn{2}{c}{Test cuối} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & F1 & PR-AUC & F1 & PR-AUC & F1 & PR-AUC \\
+\midrule
+$d=1$ (khoảng 2 tuần) & 0,869 & 0,915 & 0,915 & 0,942 & 0,540 & 0,712 \\
+$d=3$ (khoảng 6 tuần) & 0,827 & 0,875 & 0,903 & 0,932 & 0,170 & 0,318 \\
+$d=5$ (khoảng 10 tuần) & 0,820 & 0,863 & 0,902 & 0,922 & 0,121 & 0,273 \\
+Tĩnh (không cập nhật) & 0,815 & 0,819 & 0,907 & 0,927 & 0,039 & 0,075 \\
+\bottomrule
+\end{tabular}
+\caption{Ảnh hưởng của độ trễ nhãn (XGB online, cửa sổ mở rộng, ngưỡng 0,5).}
+\label{tab:delay}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccccccc}
+\toprule
+Step & 43 & 44 & 45 & 46 & 47 & 48 & 49 \\
+\midrule
+Số GD illicit & 24 & 24 & 5 & 2 & 22 & 36 & 56 \\
+Tĩnh & 0,103 & 0,092 & 0,013 & 0,516 & 0,049 & 0,264 & 0,262 \\
+Online $d=1$ & 0,426 & 0,369 & 0,072 & 0,521 & 0,509 & 0,903 & 0,989 \\
+Online $d=3$ & 0,291 & 0,123 & 0,044 & 0,514 & 0,376 & 0,668 & 0,924 \\
+Online $d=5$ & 0,180 & 0,103 & 0,036 & 0,521 & 0,340 & 0,660 & 0,877 \\
+\bottomrule
+\end{tabular}
+\caption{PR-AUC theo từng step của giai đoạn drift.}
+\label{tab:online-step}
+\end{table}
+
+\textbf{Tốc độ có nhãn quan trọng ngang với mô hình} (Bảng~\ref{tab:delay}). Mỗi step chậm trễ tương đương khoảng hai tuần kiểu gian lận mới hoạt động mà không bị phát hiện. Với $d=3$
+hoặc $d=5$, lợi ích ở giai đoạn drift giảm hơn một nửa. Theo từng step (Bảng~\ref{tab:online-step}, Hình~\ref{fig:online-step}), step 43--44 vẫn yếu kể cả khi cập nhật, vì đó là những step đầu tiên của
+kiểu gian lận mới và chưa có nhãn nào để học. Khi nhãn mới được đưa vào, mô hình hồi phục nhanh: với $d=1$, PR-AUC đạt khoảng 0,90 ở step 48 và 0,99 ở step 49. Với $d=5$ mô
+hình vẫn hồi phục nhưng chậm hơn (0,66 và 0,88). Step 45 và 46 chỉ có 5 và 2 giao dịch gian lận nên không đáng tin.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig17_online_by_step.png}
+\caption{Giao thức online: PR-AUC theo step (trên); tỉ lệ gian lận và ngưỡng cuộn theo thời gian (dưới).}
+\label{fig:online-step}
+\end{figure}
+
+% ================================================================================================
+\section{Đánh giá tổng hợp}
+\label{sec:res-eval}
+\begin{table}[H]
+\centering\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+Mô hình & \makecell{F1\\toàn bộ} & \makecell{PR-AUC\\toàn bộ} & \makecell{F1\\trước drift} & \makecell{F1\\sau drift} & \makecell{PR-AUC\\sau drift} & \makecell{Recall@5\%\\sau drift} \\
+\midrule
+LR (tĩnh) & 0,491 & 0,324 & 0,584 & 0,033 & 0,043 & 0,091 \\
+RF (tĩnh, như bài báo) & 0,820 & 0,786 & 0,909 & 0,031 & 0,042 & 0,026 \\
+XGB (tĩnh) & 0,814 & 0,814 & 0,907 & 0,038 & 0,067 & 0,131 \\
+MLP (tĩnh) & 0,637 & 0,480 & 0,774 & 0,016 & 0,032 & 0,057 \\
+Ensemble RF+MLP+XGB (tĩnh) & 0,828 & 0,793 & 0,915 & 0,032 & 0,042 & 0,040 \\
+\midrule
+XGB online ($d=1$) & \textbf{0,869} & \textbf{0,915} & 0,915 & \textbf{0,540} & \textbf{0,712} & \textbf{0,580} \\
+XGB online ($d=3$) & 0,827 & 0,875 & 0,903 & 0,170 & 0,318 & 0,464 \\
+XGB online ($d=5$) & 0,820 & 0,863 & 0,902 & 0,121 & 0,273 & 0,429 \\
+RF online ($d=1$) & 0,843 & 0,877 & 0,914 & 0,226 & 0,475 & 0,459 \\
+\bottomrule
+\end{tabular}
+\caption{Bảng tổng hợp trên test (trung bình $\pm$ độ lệch chuẩn qua seed; online 2 seed).}
+\label{tab:summary}
+\end{table}
+
+Bảng~\ref{tab:summary} gom các mô hình đã chọn ở các bước trước. Trước drift, các mô hình mạnh gần như ngang nhau (F1 khoảng 0,90--0,92). Sau drift, mọi mô hình tĩnh chỉ đạt F1
+0,02--0,04 và PR-AUC 0,03--0,07, chỉ nhỉnh hơn mức đoán ngẫu nhiên khoảng 0,026. Về Recall@5\%: nếu đội điều tra kiểm tra 5\% giao dịch có điểm cao nhất mỗi
+step, XGB online ($d=1$) tìm ra 58\% gian lận kiểu mới ($d=5$ vẫn tìm ra 43\%), trong khi XGB tĩnh chỉ tìm ra 13\% và RF tĩnh chỉ 3\%. Trước drift, chỉ số này
+bị chặn ở khoảng 0,49 vì tỉ lệ gian lận (9,4\%) lớn hơn ngân sách 5\%.
+
+\begin{table}[H]
+\centering\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+Mô hình & \makecell{F1 gộp} & \makecell{F1 TB\\theo step} & Chênh & \makecell{PR-AUC TB\\theo step} & \makecell{Số step\\F1 $\ge$ 0,5} \\
+\midrule
+LR (tĩnh) & 0,491 & 0,337 & 0,153 & 0,298 & 4 \\
+RF (tĩnh, như bài báo) & 0,820 & 0,560 & 0,260 & 0,595 & 8 \\
+XGB (tĩnh) & 0,814 & 0,563 & 0,250 & 0,629 & 8 \\
+MLP (tĩnh) & 0,637 & 0,462 & 0,174 & 0,488 & 8 \\
+Ensemble RF+MLP+XGB (tĩnh) & 0,828 & 0,566 & 0,263 & 0,601 & 8 \\
+XGB online ($d=1$) & 0,869 & \textbf{0,718} & 0,152 & \textbf{0,829} & \textbf{10} \\
+XGB online ($d=3$) & 0,827 & 0,613 & 0,214 & 0,762 & 8 \\
+XGB online ($d=5$) & 0,820 & 0,596 & 0,224 & 0,738 & 8 \\
+RF online ($d=1$) & 0,843 & 0,606 & 0,236 & 0,737 & 8 \\
+\bottomrule
+\end{tabular}
+\caption{Con số gộp (như bài báo) so với trung bình theo step (13 step có ít nhất 10 GD illicit).}
+\label{tab:micro-macro}
+\end{table}
+
+\textbf{Con số gộp phóng đại rõ hiệu năng} (Bảng~\ref{tab:micro-macro}). XGB tĩnh có F1 gộp 0,814 nhưng F1 trung bình theo step chỉ 0,563. Các mô hình tĩnh chỉ đạt F1 $\ge0{,}5$ ở 8/13
+step, đúng bằng 8 step trước drift. Nghĩa là trong khoảng ba tháng sau drift hệ thống gần như không phát hiện được gì, nhưng con số tổng không cho thấy điều đó. Bản
+đồ nhiệt Hình~\ref{fig:heatmap} xác nhận điểm gãy ở step 43. Với XGB tĩnh, PR-AUC theo step ở 35--42 luôn $\ge0{,}77$, còn từ step 43 thì $\le0{,}25$ (trừ step 46 chỉ có 2 giao
+dịch gian lận). Mức giữ lại sau drift so với trước drift là 2--6\% F1 với các mô hình tĩnh, 59\% với XGB online $d=1$, và 19\% / 13\% với $d=3$ / $d=5$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig18_f1_heatmap.png}
+\caption[F1 theo step]{F1 theo step. Trên đường đứt là mô hình tĩnh, dưới là online; đường cam là điểm drift; dấu * là step có dưới 10 GD illicit.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{llcc}
+\toprule
+So sánh & Giai đoạn & $\Delta$F1 [CI 95\%] & $\Delta$PR-AUC [CI 95\%] \\
+\midrule
+\multirow{3}{*}{XGB tĩnh − RF tĩnh} & Toàn bộ & $-0{,}003$ [$-0{,}010$; 0,005] & \textbf{0,024 [0,019; 0,031]} \\
+ & Trước drift & 0,002 [$-0{,}005$; 0,009] & \textbf{0,011 [0,006; 0,017]} \\
+ & Sau drift & 0,008 [$-0{,}004$; 0,031] & \textbf{0,026 [0,014; 0,038]} \\
+\midrule
+\multirow{3}{*}{Ensemble − XGB tĩnh} & Toàn bộ & \textbf{0,009 [0,004; 0,015]} & \textbf{$-0{,}023$ [$-0{,}029$; $-0{,}017$]} \\
+ & Trước drift & \textbf{0,005 [0,001; 0,010]} & \textbf{$-0{,}007$ [$-0{,}012$; $-0{,}002$]} \\
+ & Sau drift & $-0{,}007$ [$-0{,}030$; 0,004] & \textbf{$-0{,}026$ [$-0{,}037$; $-0{,}016$]} \\
+\midrule
+\multirow{3}{*}{XGB online $d$=1 − XGB tĩnh} & Toàn bộ & \textbf{0,050 [0,038; 0,062]} & \textbf{0,103 [0,090; 0,117]} \\
+ & Trước drift & $-0{,}001$ [$-0{,}007$; 0,005] & \textbf{0,015 [0,010; 0,021]} \\
+ & Sau drift & \textbf{0,548 [0,472; 0,627]} & \textbf{0,665 [0,604; 0,722]} \\
+\midrule
+\multirow{3}{*}{XGB online $d$=5 − XGB tĩnh} & Toàn bộ & 0,002 [$-0{,}007$; 0,011] & \textbf{0,050 [0,040; 0,061]} \\
+ & Trước drift & \textbf{$-0{,}010$ [$-0{,}017$; $-0{,}003$]} & \textbf{$-0{,}004$ [$-0{,}007$; $-0{,}001$]} \\
+ & Sau drift & \textbf{0,140 [0,078; 0,205]} & \textbf{0,223 [0,170; 0,280]} \\
+\midrule
+\multirow{3}{*}{XGB online − RF online ($d$=1)} & Toàn bộ & \textbf{0,023 [0,013; 0,034]} & \textbf{0,033 [0,025; 0,042]} \\
+ & Trước drift & $-0{,}002$ [$-0{,}009$; 0,006] & \textbf{0,016 [0,010; 0,023]} \\
+ & Sau drift & \textbf{0,280 [0,203; 0,357]} & \textbf{0,219 [0,166; 0,276]} \\
+\bottomrule
+\end{tabular}
+\caption[So sánh ghép cặp bằng bootstrap (1.000 lần, CI 95\%)]{So sánh ghép cặp bằng bootstrap (1.000 lần, CI 95\%). In đậm: khoảng không chứa 0.}
+\label{tab:bootstrap}
+\end{table}
+
+Kết quả bootstrap (Bảng~\ref{tab:bootstrap}, Hình~\ref{fig:forest}) cho thấy năm điểm:
+\begin{enumerate}
+\item XGB và RF tĩnh \emph{không khác biệt về F1} ở giai đoạn nào, nhưng XGB xếp hạng tốt hơn có ý nghĩa ở mọi giai đoạn (PR-AUC +0,011 tới +0,026). Điều này củng cố việc
+  chọn XGB theo PR-AUC.
+\item Ensemble so với XGB là một sự đánh đổi: F1 cao hơn có ý nghĩa nhưng rất nhỏ (+0,009), đổi lại PR-AUC thấp hơn có ý nghĩa ($-0{,}023$).
+\item XGB online $d=1$ hơn XGB tĩnh rất lớn và chắc chắn ở giai đoạn sau drift: F1 +0,548 [0,472; 0,627].
+\item Với $d=5$, online vẫn tốt hơn có ý nghĩa sau drift (F1 +0,140), nhưng hơi kém trước drift ($-0{,}010$). Lý do là ở các step test đầu, mô hình $d=5$ chỉ được dùng dữ liệu tới
+  step $t-5$, cũ hơn mô hình tĩnh vốn đã có đủ tới step 34.
+\item Khi cùng cập nhật online, XGB thích nghi nhanh hơn RF rõ rệt (F1 sau drift +0,280).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig19_bootstrap_forest.png}
+\caption{Chênh lệch PR-AUC với khoảng tin cậy 95\%; khoảng cắt qua 0 là không khác biệt có ý nghĩa.}
+\label{fig:forest}
+\end{figure}
+
+% ================================================================================================
+\section{Ca HARD}
+\label{sec:res-hard}
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Giai đoạn & EASY & AVERAGE & HARD & \makecell{Tổng\\illicit} & \% HARD \\
+\midrule
+Dev (20--34) & 1.484 & 283 & 184 & 1.951 & 9,4 \\
+Test trước drift (35--42) & 578 & 232 & 104 & 914 & 11,4 \\
+Test sau drift (43--49) & 3 & 4 & 162 & 169 & \textbf{95,9} \\
+\midrule
+Test (35--49) & 581 & 236 & 266 & 1.083 & 24,6 \\
+\makecell[l]{Bài báo, test\\(5 mô hình gồm LSTM)} & 49 & 791 & 243 & 1.083 & 22,4 \\
+\bottomrule
+\end{tabular}
+\caption{Phân loại giao dịch gian lận theo số mô hình tĩnh bắt được.}
+\label{tab:hard-counts}
+\end{table}
+
+Số ca HARD trên test gần với bài báo (266 so với 243) (Bảng~\ref{tab:hard-counts}). Bài báo có ít ca EASY hơn nhiều vì dùng thêm LSTM, một mô hình rất yếu, nên hiếm có ca nào mọi mô hình đều
+đúng. Ca HARD phân bố rất khác nhau giữa các giai đoạn (Hình~\ref{fig:cases}). Trước drift chúng chiếm khoảng 10\% và thường thành cụm trong một step (riêng step 24 có 94 ca, khoảng một nửa số ca HARD của dev).
+Sau drift, \textbf{96\% giao dịch gian lận là HARD}: gần như mọi gian lận sau step 43 đều bị mọi mô hình tĩnh bỏ sót.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig20_cases_by_step.png}
+\caption{Ca EASY / AVERAGE / HARD theo step trên dev (trái) và test (phải).}
+\label{fig:cases}
+\end{figure}
+
+\textbf{Chẩn đoán.} Tỉ lệ láng giềng (theo đặc trưng) trong train là gian lận chỉ khoảng 4--11\% ở ca HARD, so với khoảng 89\% ở ca EASY. Trên test, \textbf{97,7\% ca HARD} có láng giềng chủ yếu là licit,
+tức là kiểu gian lận mới. Chỉ 2,3\% ca HARD giống gian lận đã biết mà vẫn bị bỏ sót; nhóm này nghi là nhiễu nhãn hoặc ca biên. Phát hiện bất thường đi ngược kỳ vọng: Isolation Forest phân biệt gian lận với
+giao dịch hợp pháp với AUC chỉ 0,122 trước drift và 0,475 sau drift. AUC dưới 0,5 nghĩa là gian lận còn \emph{ít bất thường hơn} giao dịch hợp pháp. Gian lận trên Elliptic có dạng đồng
+dạng, lặp lại theo khuôn mẫu, chứ không phải các giao dịch lạ lẫm.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{Cách} & \multicolumn{3}{c}{Dev (trung bình 3 fold)} & \multicolumn{3}{c}{Test (35--49)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & \makecell{Recall\\chung} & \makecell{Recall\\HARD} & \makecell{Precision\\cảnh báo} & \makecell{Recall\\chung} & \makecell{Recall\\HARD} & \makecell{Recall HARD\\sau drift} \\
+\midrule
+XGB tĩnh (mốc) & 0,283 & 0,019 & 0,946 & 0,429 & 0,053 & 0,086 \\
+Isolation Forest & 0,000 & 0,000 & 0,000 & 0,000 & 0,000 & 0,000 \\
+XGB + điểm bất thường & 0,232 & 0,106 & 0,788 & 0,219 & 0,098 & 0,093 \\
+XGB online $d=5$ & 0,283 & 0,019 & 0,947 & 0,480 & 0,256 & 0,420 \\
+\textbf{XGB online $d=1$} & 0,291 & 0,054 & 0,967 & \textbf{0,504} & \textbf{0,353} & \textbf{0,580} \\
+\bottomrule
+\end{tabular}
+\caption{Các cách cứu ca HARD ở cùng ngân sách cảnh báo 5\% mỗi step.}
+\label{tab:hard-rescue}
+\end{table}
+
+Trên dev, không cách cứu tĩnh nào đạt quy tắc đặt trước (Bảng~\ref{tab:hard-rescue}, Hình~\ref{fig:rescue}). Isolation Forest không bắt được giao dịch gian lận nào trong top 5\%. XGB kết hợp điểm bất thường tăng
+recall trên ca HARD (+0,087) nhưng làm recall chung giảm 0,05, vượt mức cho phép 0,01. Trên test, \textbf{XGB online $d=1$ là cách duy nhất cứu được nhiều ca HARD}: 35\% tổng số
+và 58\% ca HARD sau drift, đồng thời tăng cả recall chung (0,43 → 0,50) và precision cảnh báo (0,56 → 0,66). Với $d=5$ vẫn cứu được 42\% ca HARD sau drift.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig21_hard_rescue_tabular.png}
+\caption[Recall chung và recall trên ca HARD của các cách cứu ở cùng ngân sách 5\% mỗi step (test 35--49)]{Recall chung và recall trên ca HARD của các cách cứu ở cùng ngân sách 5\% mỗi step (test 35--49). Hình vẽ lại từ bảng kết quả của bước 11, bỏ các cách dùng điểm của giao dịch láng giềng (ngoài phạm vi báo cáo).}
+\label{fig:rescue}
+\end{figure}
+
+Cập nhật online không cứu được ca HARD nào trước drift (0/104). Đó là những cụm gian lận trông hợp pháp ngay từ đầu, nên thêm nhãn của các step trước cũng không giúp nhận ra.
+Còn lại 172/266 ca HARD chưa được cứu: 60\% nằm trước drift, khoảng 39\% nằm sau drift (phần lớn ở step 48--49, nơi mô hình online đang trong quá trình học kiểu mới). 98\% ca còn lại
+trông như giao dịch hợp pháp theo đặc trưng. Với các mô hình chỉ nhìn vào đặc trưng của từng giao dịch, các ca này về bản chất không thể phân biệt được với giao dịch hợp pháp.
+
+\begin{ketluan}[Tóm tắt chương]
+Trên Elliptic++, các tinh chỉnh kinh điển chỉ thay đổi kết quả khoảng 0,01--0,02 F1. Thách thức thật là concept drift từ step 43, nơi mọi mô hình tĩnh gần như đoán ngẫu nhiên. Biện pháp hiệu quả nhất là cập nhật mô hình bằng nhãn mới, và tốc độ có nhãn là yếu tố quyết định.
+\end{ketluan}

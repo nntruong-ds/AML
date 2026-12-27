@@ -1,0 +1,57 @@
+\chapter{Giới thiệu bài toán}
+\label{ch:intro}
+
+\section{Bối cảnh}
+Bitcoin là mạng thanh toán \emph{ẩn danh một phần}: địa chỉ ví không gắn với danh tính thật, nhưng
+mọi giao dịch đều được ghi công khai trên blockchain. Đặc điểm này khiến Bitcoin vừa bị lợi dụng cho
+các hoạt động phi pháp như rửa tiền, lừa đảo, mã độc tống tiền, vừa cho phép phân tích dòng tiền để phát hiện
+chúng. Bài toán chống rửa tiền (Anti-Money Laundering, AML) trên blockchain vì vậy được quan tâm cả
+trong nghiên cứu lẫn trong thực tế vận hành của các sàn giao dịch và cơ quan quản lý.
+
+Năm 2019, công ty Elliptic cùng MIT và IBM công bố bộ dữ liệu Elliptic \cite{weber2019}, gồm hơn
+200 nghìn giao dịch Bitcoin được gán nhãn \emph{illicit} (gian lận), \emph{licit} (hợp pháp) hoặc
+\emph{unknown} (chưa xác định). Năm 2023, Elmougy và Liu mở rộng bộ dữ liệu này thành
+Elliptic++ \cite{elmougy2023}. Elliptic++ bổ sung 17 đặc trưng giao dịch và một bộ dữ liệu ví riêng, đồng thời báo cáo
+Random Forest là mô hình dạng bảng tốt nhất với precision 0,975, recall 0,719 và F1 0,828 trên tập test.
+
+\section{Phát biểu bài toán}
+Mỗi giao dịch $i$ thuộc một time step $t_i \in \{1,\dots,49\}$ (mỗi step khoảng hai tuần) và được mô
+tả bởi véc-tơ đặc trưng $\mathbf{x}_i \in \mathbb{R}^{182}$. Nhãn $y_i \in \{0,1\}$, với $y_i=1$ là
+giao dịch gian lận (lớp dương, lớp cần phát hiện). Mục tiêu là học một hàm chấm điểm
+$f:\mathbb{R}^{182}\to[0,1]$ từ các giao dịch có nhãn trong quá khứ, rồi dự đoán cho các giao dịch
+ở các step \emph{tương lai}. Theo đúng thiết lập của bài báo gốc, mô hình được huấn luyện trên step 1--34
+và kiểm tra trên step 35--49. Một giao dịch được gắn cờ gian lận khi $f(\mathbf{x}_i)\ge\tau$, với
+$\tau$ là ngưỡng quyết định (mặc định $\tau = 0{,}5$).
+
+\section{Các thách thức}
+\begin{enumerate}
+\item \textbf{Thiếu nhãn.} 77\% giao dịch là unknown và không dùng được trực tiếp để huấn luyện.
+\item \textbf{Lệch nhãn thay đổi theo thời gian.} Trong số giao dịch có nhãn, gian lận chỉ chiếm
+  khoảng 11\% ở train. Tỉ lệ này dao động từ 0,3\% đến 36\% giữa các step, và chỉ còn 2,5\% ở step 43--49.
+\item \textbf{Drift theo thời gian.} Từ step 43, kiểu gian lận thay đổi. Một mô hình huấn luyện một lần
+  trên dữ liệu quá khứ gần như mất khả năng phát hiện (Chương~\ref{ch:results}).
+\end{enumerate}
+
+\section{Mục tiêu và đóng góp}
+Báo cáo có ba mục tiêu: (i) tái hiện kết quả mô hình dạng bảng của bài báo Elliptic++ và kiểm tra độ ổn
+định qua nhiều lần chạy; (ii) xây dựng một khung đánh giá chặt chẽ theo thời gian, không rò rỉ thông tin
+và mọi lựa chọn chỉ dựa trên dữ liệu phát triển; (iii) chẩn đoán vì sao mô hình sụp ở giai đoạn cuối và
+đánh giá có hệ thống các cách khắc phục. Các đóng góp cụ thể:
+
+\begin{itemize}
+\item Tái hiện bài báo với 30 seed, cho thấy precision 0,975 của RF trên bộ 182 đặc trưng không tái hiện được
+  và 17 đặc trưng bổ sung gần như không giúp RF.
+\item Một quy trình đánh giá gồm ba fold trượt theo thời gian và quy tắc chọn đặt trước. Mỗi cấu hình chạy nhiều seed,
+  kết quả được báo cáo tách trước và sau drift, theo từng step và kèm khoảng tin cậy bootstrap.
+\item Phân tích tách ba loại drift (covariate, label shift, concept), chỉ ra nguyên nhân chính là concept
+  drift tập trung ở lớp gian lận.
+\item So sánh có hệ thống các tinh chỉnh kinh điển: xử lý lệch nhãn, chọn ngưỡng, chọn đặc trưng, chọn mô hình,
+  ensemble và self-training trên giao dịch unknown.
+\item Đánh giá giao thức cập nhật mô hình online với các độ trễ nhãn khác nhau, và phân tích các ca gian lận
+  mà mọi mô hình đều bỏ sót (ca HARD).
+\end{itemize}
+
+\section{Phạm vi}
+Báo cáo chỉ xét \emph{mô hình dạng bảng}: mỗi giao dịch là một dòng 182 đặc trưng, mô hình không dùng cạnh
+nối giữa các giao dịch khi dự đoán. Các đặc trưng aggregate tuy tổng hợp từ giao dịch láng giềng nhưng đã
+được nhà cung cấp tính sẵn, nên vẫn là các cột bình thường. Các mô hình đồ thị (GNN) nằm ngoài phạm vi báo cáo này.

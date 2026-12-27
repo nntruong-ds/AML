@@ -1,0 +1,16 @@
+% Sinh tự động bởi tools/make_tables.py — không sửa tay.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Ngân sách & Chiến lược (chọn trên dev) & PR-AUC sau drift & \% khoảng cách được lấp (0 = không cập nhật, 100 = toàn bộ nhãn) & GD illicit tìm được khi điều tra (test) & GD được điều tra (test) \\
+\midrule
+2\% & Ngẫu nhiên & 0{,}083 & 2{,}822 & 24{,}333 & 333 \\
+5\% & Kết hợp & 0{,}283 & 35{,}292 & 296{,}333 & 824 \\
+10\% & Ngẫu nhiên & 0{,}156 & 14{,}730 & 106{,}667 & 1.642 \\
+\bottomrule
+\end{tabular}
+\caption{Bước 13: ngân sách điều tra mỗi step, chiến lược chọn trên dev và PR-AUC sau drift trên test.}
+\label{tab:gen-step13}
+\end{table}

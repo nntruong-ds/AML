@@ -1,0 +1,61 @@
+% ---------- Trang bìa (khung đôi kiểu bìa tiểu luận) ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % bốn góc được vẽ bằng cách lật một góc mẫu quanh tâm trang
+  \foreach \sx/\sy in {1/1,-1/1,1/-1,-1/-1}{
+    \begin{scope}[shift={(current page.center)},xscale=\sx,yscale=\sy,
+                  shift={(-10.5cm,14.85cm)}]
+      % dải ngang mảnh (hai đường) và dải dọc mảnh (hai đường)
+      \draw[line width=0.5pt] (2.00,-1.49) -- (10.5,-1.49);
+      \draw[line width=0.5pt] (2.00,-2.29) -- (10.5,-2.29);
+      \draw[line width=0.5pt] (2.00,-1.49) -- (2.00,-2.29);
+      \draw[line width=0.5pt] (1.02,-2.51) -- (1.02,-14.85);
+      \draw[line width=0.5pt] (1.78,-2.51) -- (1.78,-14.85);
+      \draw[line width=0.5pt] (1.02,-2.51) -- (1.78,-2.51);
+      % ô vuông nhỏ ở góc
+      \draw[line width=0.5pt] (1.19,-1.69) rectangle (1.78,-2.29);
+      % viền xanh đậm
+      \draw[line width=3.8pt,color=bia,line cap=rect] (1.49,-14.85) -- (1.49,-2.03) -- (10.5,-2.03);
+    \end{scope}}
+\end{tikzpicture}
+
+\centering
+\vspace*{-0.6cm}
+{\large\bfseries \tentruong\par}
+\vspace{6pt}
+{\large\bfseries \tenkhoa\par}
+\vspace{4pt}
+\rule{4.2cm}{0.6pt}
+
+\vspace{0.9cm}
+\includegraphics[height=3.1cm]{logo_hus.png}
+
+\vspace{1.3cm}
+{\large \loaibaocao\par}
+\vspace{4pt}
+{\large\bfseries \hocphan\par}
+
+\vspace{0.8cm}
+{\large ĐỀ TÀI\par}
+\vspace{6pt}
+{\LARGE\bfseries Phát hiện giao dịch gian lận Bitcoin\\[2pt]
+trên bộ dữ liệu Elliptic++\par}
+\vspace{6pt}
+{\large Mô hình dạng bảng, chẩn đoán drift và cập nhật mô hình theo thời gian\par}
+
+\vspace{1.6cm}
+{\large\bfseries Giảng viên:\quad \giangvien\par}
+\vspace{0.5cm}
+{\large\bfseries Nhóm sinh viên thực hiện:\par}
+\vspace{4pt}
+{\large
+\begin{tabular}{@{}l@{\hspace{1.6cm}}l@{}}
+Nguyễn Ngọc Trường & 23001566 \\[6pt]
+Trương Mậu Anh     & 23001498 \\
+\end{tabular}\par}
+
+\vfill
+{\large\bfseries \diadiem\par}
+\vspace*{0.2cm}
+\end{titlepage}

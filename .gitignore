@@ -1,0 +1,14 @@
+data/
+outputs/
+__pycache__/
+.pytest_cache/
+.Rhistory
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.xdv
+report/generated_quick/
+.venv/

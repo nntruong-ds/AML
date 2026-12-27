@@ -1,0 +1,64 @@
+\chapter{Mã nguồn và cách chạy lại}
+\label{app:code}
+
+Toàn bộ mã nguồn được tổng hợp từ 11 notebook của dự án thành một project Python, viết bằng scikit-learn \cite{pedregosa2011},
+XGBoost \cite{chen2016} và imbalanced-learn \cite{lemaitre2017}. Mỗi bước là một script dạng ``percent'': chạy được trực tiếp bằng \code{python}, hoặc chạy từng ô trong VS Code.
+
+\section{Cấu trúc thư mục}
+\begin{Verbatim}
+elliptic-tabular/
+|-- README.md               hướng dẫn chi tiết
+|-- requirements.txt        thư viện cần cài
+|-- elliptic_utils.py       thư viện dùng chung (nạp dữ liệu, tiền xử lý, đánh giá, ngưỡng, lấy mẫu lại)
+|-- run_all.py              chạy toàn bộ quy trình, ghi log từng bước
+|-- steps/                  một script cho mỗi bước
+|   |-- s01_eda.py               bước 1: tải dữ liệu, khảo sát
+|   |-- s02_prepare_split.py     bước 0 + 2: chuẩn bị dữ liệu, chia theo thời gian
+|   |-- s03_preprocessing.py     bước 3
+|   |-- ...
+|   `-- s11_hard_cases.py        bước 11
+|-- data/                   dữ liệu (tự tải ở s01; đã xử lý ở data/processed)
+|-- outputs/                bảng, hình, dự đoán và log
+`-- report/                 mã nguồn LaTeX của báo cáo này
+\end{Verbatim}
+
+\section{Ánh xạ bước, script và kết quả}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{llY}
+\toprule
+Script & Bước & Đầu ra chính (trong \code{outputs/} hoặc \code{data/processed/}) \\
+\midrule
+\code{s01\_eda.py} & 1 & \code{label\_stats\_by\_step.csv}, hình 1--2 \\
+\code{s02\_prepare\_split.py} & 0 + 2 & \code{nodes.parquet}, \code{X.parquet}, \code{edges.npy}, \code{splits.json}, hình 3 \\
+\code{s03\_preprocessing.py} & 3 & Kiểm chứng tiền xử lý, hình 4 \\
+\code{s04\_rf\_baseline.py} & 4 & \code{preds\_rf\_baseline.parquet}, hình 5--6 \\
+\code{s05\_drift\_detection.py} & 5 & Bảng drift, hình 7--8 \\
+\code{s06\_imbalance.py} & 6 & \code{step6\_cache.pkl}, \code{step6\_recipe.json}, hình 12--13 \\
+\code{s07\_feature\_selection.py} & 7 & \code{step7\_feature\_sets.json}, hình 14--15 \\
+\code{s08\_models\_ensemble.py} & 8 & \code{step8\_cache.pkl}, \code{step8\_preds.parquet}, hình 16 \\
+\code{s09\_online\_drift.py} & 9 & \code{step9\_cache.pkl}, \code{step9\_preds.parquet}, hình 17 \\
+\code{s10\_evaluation.py} & 10 & \code{step10\_summary\_table.csv}, \code{step10\_bootstrap.csv}, hình 18--19 \\
+\code{s11\_hard\_cases.py} & 11 & \code{step11\_cases.csv}, hình 20--21 \\
+\bottomrule
+\end{tabularx}
+\caption{Các script và đầu ra chính.}
+\label{tab:scripts}
+\end{table}
+
+\section{Cách chạy}
+\begin{Verbatim}
+pip install -r requirements.txt
+python run_all.py              # đầy đủ, tải dữ liệu khoảng 670 MB ở bước đầu
+python run_all.py --quick      # 1 seed mỗi cấu hình, chỉ để kiểm tra code
+python run_all.py --from s06   # chạy tiếp từ bước 6
+\end{Verbatim}
+\sloppy Các bước sau dùng kết quả đã lưu của bước trước (ví dụ bước 8--11 đọc \code{step6\_cache.pkl}), nên phải chạy theo thứ tự. Các bước nặng (6--9) lưu cache, nên chạy lại
+không phải huấn luyện lại. Chế độ \code{--quick} chỉ để kiểm tra code chạy thông suốt; số liệu trong báo cáo lấy từ lần chạy đầy đủ của các notebook gốc.
+
+\section{Ghi chú về thư viện dùng chung}
+Tệp \code{elliptic\_utils.py} được dựng lại từ cách các notebook gọi nó; riêng lớp \code{Preprocessor} được chép nguyên văn từ notebook bước 3.
+Khi chạy lại trên dữ liệu thật, các kết quả tất định khớp tuyệt đối với notebook, ví dụ PR-AUC dev của XGB không xử lý (0,8647; 0,9843; 0,9781) và bảng láng giềng gần nhất
+ở bước 5. Ngoại lệ là hàm mục tiêu focal loss: bản dựng lại theo đúng công thức ở Mục~\ref{sec:imbalance} cho kết quả khác bản gốc,
+nên các số liệu về focal loss trong Bảng~\ref{tab:imb-dev} là của lần chạy gốc.

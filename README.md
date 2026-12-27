@@ -1,56 +1,152 @@
-# Phát hiện gian lận Bitcoin trên đồ thị dị thể (Elliptic++)
+# Phát hiện gian lận Bitcoin trên Elliptic++ — mô hình dạng bảng
 
-Dự án thử nghiệm phát hiện giao dịch và địa chỉ ví gian lận (illicit) trên bộ dữ liệu Elliptic++, kết hợp đặc trưng lan truyền kiểu Active Diffusion (lấy cảm hứng từ ADGNN) với Random Forest.
+Mã nguồn tổng hợp từ 11 notebook của nhóm (Nguyễn Ngọc Trường – 23001566, Trương Mậu Anh – 23001498).
+Mỗi notebook thành một script trong `steps/`, chạy theo thứ tự bằng `run_all.py`. Thư mục `report/`
+chứa báo cáo LaTeX.
 
-## Dữ liệu
-
-- Bộ dữ liệu: [Elliptic++](https://github.com/git-disl/EllipticPlusPlus) (203K giao dịch, 49 mốc thời gian, ví địa chỉ, nhãn illicit / licit / unknown).
-- Repo này **không** chứa dữ liệu. Tải từ link Google Drive trong README của Elliptic++ và đặt vào thư mục `data/`.
-
-## Cách làm
-
-1. **Chia tập theo thời gian:** train = time step 1-29, val = 30-34, test = 35-49 (tránh rò rỉ dữ liệu).
-2. **Đồ thị:** mỗi time step là một đồ thị dị thể riêng (node giao dịch và ví; cạnh tx→tx, addr→tx, tx→addr).
-3. **Nhãn thiếu:** node unknown vẫn nằm trong đồ thị, chỉ bị loại khỏi loss và metric bằng mask.
-4. **Mất cân bằng lớp:** trọng số lớp `balanced`, tính riêng cho giao dịch và ví, chỉ trên tập train.
-5. **Chuẩn hoá:** chỉ fit scaler trên train; giữ nguyên 165 đặc trưng gốc đã chuẩn hoá sẵn.
-6. **Mô hình:** Logistic Regression, Random Forest, GCN, GNN dị thể kiểu RGCN (HeteroConv + SAGEConv), Temporal GNN (GRU).
-7. **Đặc trưng Active Diffusion:** tính nghiệm dạng đóng qua chuỗi Neumann, không có tham số học, ghép với đặc trưng gốc rồi đưa vào Random Forest.
-8. **Concept drift:** phân tích bằng rolling validation và biểu đồ đặc trưng theo time step.
-
-## Kết quả (test, lớp illicit)
-
-| Mô hình | Giao dịch P / R / F1 | Ví P / R / F1 |
-|---|---|---|
-| Logistic Regression | 0.149 / 0.922 / 0.256 | 0.071 / 0.903 / 0.132 |
-| Random Forest | 0.981 / 0.661 / 0.790 | 0.121 / 0.094 / 0.106 (lỗi, xem dưới) |
-| GCN (gộp tx + addr) | 0.664 / 0.715 / 0.688 | 0.512 / 0.544 / 0.527 |
-| GNN dị thể (early stopping) | 0.403 / 0.748 / 0.524 | 0.248 / 0.716 / 0.368 |
-| Temporal GNN (GRU) | 0.217 / 0.801 / 0.342 | 0.217 / 0.811 / 0.342 |
-| RF + đặc trưng Active Diffusion | 0.989 / 0.650 / 0.784 | 0.116 / 0.083 / 0.097 (lỗi, xem dưới) |
-
-Tham khảo bài báo gốc (RF): giao dịch P 0.975 / R 0.719; ví P 0.911 / R 0.789.
-
-## Nhận xét
-
-- Trên giao dịch, Random Forest mạnh nhất và gần khớp bài báo; các GNN đều kém hơn. Đặc trưng Active Diffusion chưa cải thiện rõ rệt.
-- Hiệu năng giảm mạnh từ val sang test do concept drift: đặc trưng trôi liên tục theo thời gian, không có ranh giới chia "sạch".
-
-## Vấn đề đã biết
-
-- **Random Forest trên ví:** kết quả thấp bất thường so với bài báo. Nghi do cấu hình `class_weight`; đã có hướng sửa (`balanced_subsample`, tăng số cây) nhưng **chưa chạy lại để xác nhận**.
-- **Temporal GNN:** Precision và F1 của giao dịch và ví trùng khớp bất thường, **chưa xác minh** có lỗi kỹ thuật hay không.
-- Đặc trưng Active Diffusion là bản lấy cảm hứng, không phải mô hình ADGNN đầy đủ (không có phần ego embedding học được).
-
-## Cách chạy
+## Cài đặt
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Chạy các notebook theo thứ tự: tiền xử lý → dựng đồ thị → baseline → GNN → phân tích drift → đặc trưng Active Diffusion + RF.
+Với Python 3.10, thư viện `river` (bước 18) chỉ có bản dựng sẵn tới phiên bản 0.22.0; bản mới hơn phải biên dịch bằng Rust.
+Nếu `pip` báo lỗi khi dựng `river`, dùng `pip install -r requirements-lock.txt` (đã khoá `river==0.22.0`).
 
-## Tài liệu tham khảo
+Dữ liệu (khoảng 670 MB) được tải tự động từ GitHub của nhóm tác giả Elliptic++ ở bước đầu tiên
+(`steps/s01_eda.py`). Nếu máy không có mạng, đặt sẵn 3 tệp `txs_features.csv`, `txs_classes.csv`,
+`txs_edgelist.csv` vào `data/raw/`. Nếu đã có bản Parquet thì chỉ cần `data/txs_features.parquet` cùng
+`data/raw/txs_classes.csv` và `data/raw/txs_edgelist.csv`; khi đó tệp CSV đặc trưng không bị tải lại.
+Tệp tải về được ghi vào `*.part` rồi mới đổi tên, nên lần tải bị ngắt không để lại tệp hỏng.
 
-- Elmougy, Y. & Liu, L. (2023). *Demystifying Fraudulent Transactions and Illicit Nodes in the Bitcoin Network for Financial Forensics.* KDD '23. arXiv:2306.06108
-- Jiang, M. (2025). *An Active Diffusion Neural Network for Graphs.* arXiv:2510.19202
+## Chạy
+
+```bash
+python run_all.py                 # chạy đầy đủ (vài giờ trên máy 2 nhân; bước 6–9 nặng nhất)
+python run_all.py --quick         # 1 seed mỗi cấu hình, chỉ để kiểm tra code chạy thông suốt
+python run_all.py --from s06      # chạy tiếp từ bước 6
+python run_all.py --only s04 s05  # chỉ chạy vài bước
+python steps/s04_rf_baseline.py   # chạy riêng một bước
+```
+
+Log của từng bước nằm ở `outputs/logs/`. Các bước nặng (6–9, 11, 13, 15, 16, 18) lưu cache dạng `.pkl` trong `outputs/`:
+chạy lại sẽ dùng kết quả đã lưu. Mỗi cache có một tệp dấu vân tay `*.pkl.fp` (mã băm của mã nguồn bước đó,
+`elliptic_utils.py`, dữ liệu đã xử lý, công thức / cache của bước trước, phiên bản thư viện và chế độ chạy). Khi bất kỳ thứ gì
+trong đó đổi, cache **tự bị bỏ qua và tính lại**, theo cùng ý tưởng `deps` của DVC nhưng không thêm thư viện. Cache cũ không có
+tệp `.fp` (tạo trước 12/2026) cũng bị tính lại. Muốn ép chạy lại từ đầu thì vẫn có thể xoá `outputs/step*_cache.pkl*`.
+Chế độ `--quick` ghi mọi đầu ra (cache, hình, bảng) vào `outputs/quick/`, nên hai chế độ không bao giờ dùng lẫn cache.
+Phiên bản thư viện đã kiểm tra nằm trong `requirements-lock.txt`; `.github/workflows/tests.yml` chạy unit test trên GitHub Actions.
+
+Các script ở dạng "percent" (`# %%`): trong VS Code có thể chạy từng ô như notebook.
+
+## Kiểm thử
+
+```bash
+pip install pytest
+python -m pytest tests            # khoảng 3 giây, không cần dữ liệu Elliptic++
+```
+
+`tests/test_utils.py` kiểm tra các hàm dùng chung trên dữ liệu giả lập: chọn ngưỡng (so với vòng lặp sklearn),
+`Preprocessor` chỉ học từ train, gradient/hessian của focal loss, `fit_predict` cho mọi công thức, và các hàm
+label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi chỉ có label shift thuần).
+
+## Cấu trúc
+
+| Tệp | Bước | Nội dung | Đầu ra chính |
+|---|---|---|---|
+| `elliptic_utils.py` | – | Nạp dữ liệu, `Preprocessor`, đánh giá, chọn ngưỡng, lấy mẫu lại, focal loss, tạo mô hình theo công thức (`make_model`, `fit_predict`, `load_recipes`), label shift (`platt_fit`, `em_prior`, `adjust_prior`, `expected_metrics`) | – |
+| `steps/s01_eda.py` | 1 | Tải dữ liệu, khảo sát nhãn theo step, dữ liệu thiếu, xu hướng đặc trưng | `data/txs_features.parquet`, hình 1–2 |
+| `steps/s02_prepare_split.py` | 0 + 2 | Mã hoá nhãn, chọn 182 đặc trưng, chia theo thời gian, kiểm tra rò rỉ | `data/processed/*`, hình 3 |
+| `steps/s03_preprocessing.py` | 3 | Median + satoshi + log1p + MinMax, chỉ học từ train | hình 4 |
+| `steps/s04_rf_baseline.py` | 4 | Tái hiện RF của bài báo (30 seed), mốc 3 fold và test tĩnh | `preds_rf_baseline.parquet`, hình 5–6 |
+| `steps/s05_drift_detection.py` | 5 | Covariate drift, label shift, concept drift | hình 7–8 |
+| `steps/s06_imbalance.py` | 6 | Trọng số lớp, undersampling, SMOTE, focal loss; chọn ngưỡng | `step6_cache.pkl`, `step6_recipe.json`, hình 12–13 |
+| `steps/s07_feature_selection.py` | 7 | Độ quan trọng, độ bền vững, top-K, các bộ đặc trưng | `step7_*`, hình 14–15 |
+| `steps/s08_models_ensemble.py` | 8 | LR, RF, XGB, MLP, ensemble, self-training | `step8_cache.pkl`, `step8_preds.parquet`, hình 16 |
+| `steps/s09_online_drift.py` | 9 | Giao thức online, cửa sổ, decay (trọng số `sample_weight`), độ trễ nhãn; 5 seed | `step9_cache.pkl`, `step9_preds.parquet`, hình 17 |
+| `steps/s10_evaluation.py` | 10 | Đánh giá theo giai đoạn, theo step, bootstrap | `step10_*.csv`, hình 18–19 |
+| `steps/s11_hard_cases.py` | 11 | Ca EASY / AVERAGE / HARD và cách cứu | `step11_*.csv`, hình 20–21 |
+| `steps/s12_label_shift_monitoring.py` | 12 | *(mới)* Ước lượng tỉ lệ illicit từng step bằng EM, chỉnh xác suất theo tỉ lệ đó; ước lượng F1 không cần nhãn (kiểu CBPE) và so với F1 thật | `step12_*.csv`, `step12_summary.json`, hình 22–23 |
+| `steps/s13_active_learning.py` | 13 | *(mới)* Học chủ động: mỗi step chỉ điều tra k% giao dịch (2/5/10%) theo 4 chiến lược, chọn chiến lược trên dev; đo phần lợi ích của "toàn bộ nhãn" lấy lại được sau drift | `step13_*`, hình 24 |
+| `steps/s14_shap_drift.py` | 14 | *(mới)* TreeSHAP của XGBoost: đặc trưng nào làm gian lận sau drift "trông hợp pháp", SHAP của loss theo step, explanation shift, hồ sơ SHAP của ca HARD | `step14_*`, hình 25–26 |
+| `steps/s15_hyperparam_tuning.py` | 15 | *(mới)* Optuna (TPE + MedianPruner) tinh chỉnh XGB và RF trên 3 fold dev, lần thử đầu là cấu hình mặc định; áp quy tắc +0,005 với 5 seed, báo cáo test trước/sau drift. Không đổi các bước 6–14 | `step15_*`, hình 27 |
+| `steps/s16_adaptive_active_learning.py` | 16 | *(mới)* Học chủ động thích nghi: trộn 80/20 (điểm cao + bất định) và đổi sang "Bất định" khi bộ giám sát không cần nhãn báo động; dùng lại kết quả bước 13 | `step16_*`, hình 28 |
+| `steps/s17_conformal_recall.py` | 17 | *(mới)* Ngưỡng có cam kết recall 90%: conformal theo lớp (tĩnh, cuộn) và conformal thích nghi ACI; đo cái giá bằng % giao dịch bị cảnh báo. Không huấn luyện thêm | `step17_*`, hình 29 |
+| `steps/s18_retrain_triggers.py` | 18 | *(mới)* Khi nào huấn luyện lại: mỗi step, định kỳ 3/5, ADWIN, Page-Hinkley (`river`), CBPE, biến thể "dồn 5" sau báo động và chính sách kết hợp (định kỳ + dồn 5 khi báo động) | `step18_*`, hình 30 |
+| `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
+| `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
+
+Công thức của từng mô hình (kỹ thuật xử lý lệch nhãn + cách chọn ngưỡng) chỉ được chọn một lần ở bước 6 (RF, XGB) và
+bước 8 (LR, MLP), rồi các bước sau đọc lại từ `step6_recipe.json` / `step8_summary.json` qua `U.load_recipes()`.
+Trước đây bước 9–11 ghi cứng `'smote'` / `'none'` và bước 7–8 bỏ qua focal loss, nên khi bước 6 chọn công thức khác
+(ví dụ ở chế độ nhanh) các bước sau âm thầm dùng sai mô hình. Với công thức của lần chạy đầy đủ (XGB SMOTE + 0,5;
+RF không xử lý + 0,5; LR SMOTE + "F1 từng fold"; MLP không xử lý + 0,5) kết quả không đổi.
+
+**Bước 9 (12/2026):** số seed online tăng từ 2 lên 5 (bước 10–11 đọc số seed từ `step9_summary.json`). Decay λ trước đây
+được làm bằng cách giữ ngẫu nhiên tỉ lệ λ^a giao dịch cũ, tức vứt phần lớn dữ liệu cũ; nay giữ toàn bộ và truyền trọng số
+λ^a qua `U.fit_predict(..., sample_weight=w)`. Trọng số được chuẩn hóa về trung bình 1 và đi qua SMOTE: mẫu nhân tạo nhận
+trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng nhận trọng số. Số liệu bước 9 trong báo cáo là của phiên bản cũ.
+
+## Kết quả lần chạy đầy đủ (12/2026)
+
+Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12, 15, 17, 18; 3 seed cho bước 13, 14, 16). Phần "Đọc kết quả" trong các
+bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
+
+| Câu hỏi | Kết quả |
+|---|---|
+| Công thức bước 6 | XGB + SMOTE, ngưỡng 0,5 (PR-AUC dev 0,951); RF không xử lý, 0,5 (0,939): như báo cáo |
+| Tĩnh, sau drift (43–49) | XGB: F1 0,036, PR-AUC 0,065 |
+| Online d = 1 (bước 9, 5 seed) | F1 sau drift 0,534, PR-AUC 0,711; d = 3: 0,309; d = 5: 0,267 |
+| Decay bằng trọng số (bước 9) | Ngang cửa sổ mở rộng (λ = 0,8: −0,0004), không còn thiệt như bản lấy mẫu (−0,010); vẫn giữ mở rộng |
+| EM chỉnh theo tỉ lệ illicit (bước 12) | Không được chọn (F1 dev −0,014); sau drift EM về 0, CBPE báo động vì mô hình ngừng cảnh báo |
+| Học chủ động (bước 13) | "Bất định" tốt nhất sau drift (10% ngân sách: 77% khoảng cách), nhưng dev chọn "Ngẫu nhiên" (chỉ 15%): chiến lược tốt nhất phụ thuộc kiểu drift |
+| SHAP (bước 14) | Margin illicit +5,8 → −6,4 sau drift; `size` lật dấu (Δφ −3,1); explanation shift AUC 0,97 (illicit) so với 0,64 (licit) |
+| Optuna (bước 15) | XGB: +0,003 dev, giữ mặc định. RF: +0,005 (chủ yếu nhờ 289 cây thay vì 50), F1 test 0,821 → 0,828. Sau drift không cấu hình nào cứu được |
+| Học chủ động thích nghi (bước 16) | Bộ giám sát không cần nhãn báo đúng 43–48 (9/9 lần), báo nhầm ở dev 2/9 lần. Đổi sang "Bất định" khi báo động: 10% ngân sách lấp 62% khoảng cách (so với 15% của chiến lược dev chọn). Trộn 80/20 ở 10%: PR-AUC sau drift 0,51 mà vẫn bắt 93% số gian lận của "Điểm cao nhất" |
+| Conformal / ACI, mục tiêu recall 90% (bước 17) | Conformal tĩnh vỡ sau drift (recall 0,05). Mô hình tĩnh + ACI: recall sau drift 0,77 nhưng gắn cờ 29% giao dịch. Mô hình online + ACI: recall 0,91 với khoảng 10% cảnh báo |
+| Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần. Kết hợp "Định kỳ 3 + CBPE dồn 5": 16 lần (46% của mỗi step), ngang mỗi step lúc ổn định, sau drift 0,63 (định kỳ 3: 0,51), CBPE không báo nhầm và báo đúng step 43 ở cả 5 seed |
+
+## Đối chiếu với các dự án và nghiên cứu liên quan
+
+| Nguồn | Điểm chính | Dự án này |
+|---|---|---|
+| [git-disl/EllipticPlusPlus](https://github.com/git-disl/EllipticPlusPlus) (Elmougy & Liu, KDD 2023) | Bộ dữ liệu + notebook phân loại RF/XGB/LR/MLP/LSTM, một lần chạy, chia 1–34 / 35–49 | Tái hiện có 30 seed (bước 4), thêm dev 3 fold, chọn công thức trước khi xem test |
+| Maganti (2026), [arXiv:2604.19514](https://arxiv.org/abs/2604.19514) | Dưới giao thức inductive không rò rỉ, mô hình bảng thắng GNN trên Elliptic; mọi mô hình sụp sau step 42 | Cùng kết luận về cú sụp ở step 43 (bước 5, 10) với mô hình bảng |
+| Vassallo và cộng sự (2021), ASXGB, *SN Computer Science* | XGBoost thích nghi theo luồng để chống concept drift | Bước 9: cập nhật mô hình mỗi step (mở rộng / cửa sổ / decay), đo thêm độ trễ nhãn |
+| Lorenz và cộng sự (2020), [arXiv:2005.14635](https://arxiv.org/abs/2005.14635) | Phát hiện bất thường không giám sát không đủ; học chủ động đạt mức có giám sát với 5% nhãn | Bước 11 cho kết quả tương tự với Isolation Forest; học chủ động là hướng mở (Chương 5) |
+| Saerens 2002; Alexandari và cộng sự (ICML 2020), [kundajelab/labelshiftexperiments](https://github.com/kundajelab/labelshiftexperiments) | EM + hiệu chỉnh xác suất là cách mạnh để ước lượng và sửa label shift | **Bước 12 (mới)** |
+| [NannyML](https://github.com/NannyML/nannyml), thuật toán CBPE | Ước lượng hiệu năng khi nhãn đến chậm, dựa trên xác suất đã hiệu chỉnh | **Bước 12 (mới)**: kiểm tra CBPE có phát hiện được concept drift không |
+
+## Báo cáo
+
+```bash
+cd report
+latexmk -xelatex main.tex      # hoặc chạy: xelatex main.tex  (3 lần)
+```
+
+Cần XeLaTeX với gói `polyglossia` và phông Latin Modern (có sẵn trong TeX Live). Tên học phần, giảng viên và thông tin bìa sửa ở đầu tệp `report/main.tex`. Số liệu trong báo cáo
+lấy từ lần chạy đầy đủ của các notebook gốc.
+
+**Số liệu sinh tự động.** Sau `python run_all.py`, chạy `python tools/make_tables.py` để ghi các bảng và `macros.tex` vào
+`report/generated/`. Trong báo cáo dùng `\input{generated/macros}` một lần, rồi `\input{generated/tab_step13}`... hoặc macro trong
+câu văn (`\LatePrAucFull`, `\ShiftAucIllicit`...). Theo mô hình "paper tables generated from code" của showyourwork!: chạy lại quy trình là
+báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12–18; các bảng cũ trong chương 4 vẫn gõ tay.
+
+## Lưu ý về `elliptic_utils.py`
+
+Tệp `elliptic_utils.py` gốc không nằm trong số tệp được gửi, nên đã được **dựng lại** từ cách các notebook
+gọi nó. Mã nguồn của `Preprocessor` được in đầy đủ trong notebook bước 3, nên được chép nguyên văn.
+
+Kiểm tra trên dữ liệu thật ở chế độ `--quick` cho thấy:
+
+- Các kết quả tất định khớp tuyệt đối với notebook. Ví dụ: 46.045 giao dịch ở góc nhìn bảng; bảng láng giềng
+  gần nhất ở bước 5 (76,0% / 8,8% / 6,6% / 5,8%); PR-AUC dev của XGB không xử lý (0,8647 / 0,9843 / 0,9781) và
+  XGB trọng số lớp (0,9477); F1 test của XGB baseline (0,794).
+- Kết quả có yếu tố ngẫu nhiên (RF, SMOTE) nằm trong biên độ giữa các seed.
+- **Ngoại lệ: focal loss.** `focal_objective` được viết lại theo đúng công thức trong notebook bước 6, nhưng cho
+  kết quả khác bản gốc: trên dev, focal không còn kém hẳn mà xấp xỉ SMOTE. Nếu nhóm còn tệp `elliptic_utils.py`
+  gốc, hãy chép đè lên tệp này để tái hiện đúng số liệu.
+- **Đã sửa (12/2026): sai số float32 trong focal loss.** XGBoost truyền margin dạng float32, nên hessian tính bằng
+  sai phân bị lệch khoảng 0,1%; với γ = 0 (phải trùng logloss) margin lệch tới 2,4 sau 50 cây. Sau khi đổi sang float64,
+  focal γ = 0 trùng logloss tới 1e-6 (có test). Chạy lại `--quick` sau khi sửa: bước 6 chọn **XGB + SMOTE** (PR-AUC dev
+  0,9503) như báo cáo, focal tốt nhất (γ = 2, α = 0,5) đạt 0,9495, vẫn sát SMOTE.
