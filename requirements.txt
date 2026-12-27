@@ -1,3 +1,5 @@
+# PyTorch bản CPU (bước 19–23): lấy từ index CPU để không tải bản CUDA khoảng 2 GB
+--extra-index-url https://download.pytorch.org/whl/cpu
 numpy>=1.26
 pandas>=2.1
 pyarrow>=14
@@ -8,3 +10,4 @@ imbalanced-learn>=0.12
 matplotlib>=3.8
 optuna>=4.0
 river>=0.21
+torch>=2.4

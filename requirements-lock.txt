@@ -1,4 +1,5 @@
-# Phiên bản đã kiểm tra chạy đủ s01–s18 (Python 3.10, 12/2026). Cài: pip install -r requirements-lock.txt
+# Phiên bản đã kiểm tra chạy đủ s01–s23 (Python 3.10, 12/2026). Cài: pip install -r requirements-lock.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
 imbalanced-learn==0.14.2
 joblib==1.6.0
 matplotlib==3.10.9
@@ -11,4 +12,5 @@ river==0.22.0
 scikit-learn==1.7.2
 scipy==1.15.3
 threadpoolctl==3.8.0
+torch==2.14.1+cpu
 xgboost==3.2.0

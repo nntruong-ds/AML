@@ -1,8 +1,8 @@
-# Phát hiện gian lận Bitcoin trên Elliptic++ — mô hình dạng bảng
+# Phát hiện gian lận Bitcoin trên Elliptic++ — mô hình dạng bảng và mạng nơ-ron đồ thị
 
 Mã nguồn tổng hợp từ 11 notebook của nhóm (Nguyễn Ngọc Trường – 23001566, Trương Mậu Anh – 23001498).
 Mỗi notebook thành một script trong `steps/`, chạy theo thứ tự bằng `run_all.py`. Thư mục `report/`
-chứa báo cáo LaTeX.
+chứa báo cáo LaTeX. Bước 19–23 bổ sung phần mạng nơ-ron đồ thị (GNN): so sánh chống rò rỉ, đồ thị giúp ở đâu, GNN trong vòng lặp cập nhật.
 
 ## Cài đặt
 
@@ -12,6 +12,10 @@ pip install -r requirements.txt
 
 Với Python 3.10, thư viện `river` (bước 18) chỉ có bản dựng sẵn tới phiên bản 0.22.0; bản mới hơn phải biên dịch bằng Rust.
 Nếu `pip` báo lỗi khi dựng `river`, dùng `pip install -r requirements-lock.txt` (đã khoá `river==0.22.0`).
+
+Bước 19–23 cần PyTorch; bản CPU là đủ (mỗi step của đồ thị chỉ vài nghìn nút). Hai tệp `requirements*.txt` đã trỏ thêm tới
+index CPU của PyTorch (`--extra-index-url https://download.pytorch.org/whl/cpu`), nên `pip` không tải bản CUDA nặng khoảng 2 GB.
+Các lớp GNN được tự viết bằng ma trận thưa trong `gnn_utils.py`, không cần PyTorch Geometric.
 
 Dữ liệu (khoảng 670 MB) được tải tự động từ GitHub của nhóm tác giả Elliptic++ ở bước đầu tiên
 (`steps/s01_eda.py`). Nếu máy không có mạng, đặt sẵn 3 tệp `txs_features.csv`, `txs_classes.csv`,
@@ -29,7 +33,7 @@ python run_all.py --only s04 s05  # chỉ chạy vài bước
 python steps/s04_rf_baseline.py   # chạy riêng một bước
 ```
 
-Log của từng bước nằm ở `outputs/logs/`. Các bước nặng (6–9, 11, 13, 15, 16, 18) lưu cache dạng `.pkl` trong `outputs/`:
+Log của từng bước nằm ở `outputs/logs/`. Các bước nặng (6–9, 11, 13, 15, 16, 18, 20–23) lưu cache dạng `.pkl` trong `outputs/`:
 chạy lại sẽ dùng kết quả đã lưu. Mỗi cache có một tệp dấu vân tay `*.pkl.fp` (mã băm của mã nguồn bước đó,
 `elliptic_utils.py`, dữ liệu đã xử lý, công thức / cache của bước trước, phiên bản thư viện và chế độ chạy). Khi bất kỳ thứ gì
 trong đó đổi, cache **tự bị bỏ qua và tính lại**, theo cùng ý tưởng `deps` của DVC nhưng không thêm thư viện. Cache cũ không có
@@ -49,6 +53,9 @@ python -m pytest tests            # khoảng 3 giây, không cần dữ liệu E
 `tests/test_utils.py` kiểm tra các hàm dùng chung trên dữ liệu giả lập: chọn ngưỡng (so với vòng lặp sklearn),
 `Preprocessor` chỉ học từ train, gradient/hessian của focal loss, `fit_predict` cho mọi công thức, và các hàm
 label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi chỉ có label shift thuần).
+`tests/test_gnn.py` kiểm tra `gnn_utils.py`: chuẩn hoá các ma trận lan truyền, **hai step rời nhau không ảnh hưởng nhau** (chạy riêng một step
+cho đúng kết quả như chạy cả đồ thị, tức không rò rỉ), bất biến khi hoán vị nút, xáo trộn cạnh giữ nguyên bậc, γ của APPNP cố định còn của
+GPR-GNN học được, và GNN học được nhãn phụ thuộc hàng xóm trong khi MLP thì không. Các test này tự bỏ qua nếu chưa cài PyTorch.
 
 ## Cấu trúc
 
@@ -73,8 +80,15 @@ label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi 
 | `steps/s16_adaptive_active_learning.py` | 16 | *(mới)* Học chủ động thích nghi: trộn 80/20 (điểm cao + bất định) và đổi sang "Bất định" khi bộ giám sát không cần nhãn báo động; dùng lại kết quả bước 13 | `step16_*`, hình 28 |
 | `steps/s17_conformal_recall.py` | 17 | *(mới)* Ngưỡng có cam kết recall 90%: conformal theo lớp (tĩnh, cuộn) và conformal thích nghi ACI; đo cái giá bằng % giao dịch bị cảnh báo. Không huấn luyện thêm | `step17_*`, hình 29 |
 | `steps/s18_retrain_triggers.py` | 18 | *(mới)* Khi nào huấn luyện lại: mỗi step, định kỳ 3/5, ADWIN, Page-Hinkley (`river`), CBPE, biến thể "dồn 5" sau báo động và chính sách kết hợp (định kỳ + dồn 5 khi báo động) | `step18_*`, hình 30 |
+| `steps/s19_graph_structure.py` | 19 | *(GNN)* Cấu trúc đồ thị và mức đồng loại theo step: không có cạnh giữa các step, hàng xóm của illicit ngày càng là licit | `step19_*`, hình 31 |
+| `steps/s20_gnn_benchmark.py` | 20 | *(GNN)* MLP, GCN, GraphSAGE có hướng, GPR-GNN so với XGB và XGB-Graph theo cùng giao thức (3 fold dev, 5 seed, dừng sớm và ngưỡng trên dev); cơ chế: bỏ 72 đặc trưng aggregate, cạnh xáo trộn giữ bậc, đồng loại theo step; kiểm tra rò rỉ bằng code | `step20_*`, hình 32 |
+| `steps/s21_gnn_depth.py` | 21 | *(GNN)* Độ sâu và oversmoothing: GCN, GraphSAGE (1–8 lớp), APPNP và GPR-GNN (K = 1–16); năng lượng Dirichlet, độ tách hai lớp, bộ lọc γ đã học | `step21_*`, hình 33 |
+| `steps/s22_gnn_online.py` | 22 | *(GNN)* Huấn luyện lại mỗi step (d = 1) cho XGB, MLP, GraphSAGE, GPR-GNN; thích nghi không cần nhãn kiểu Matcha (chỉnh γ bằng mất mát PIC) | `step22_*`, hình 34 |
+| `steps/s23_graph_hybrid_conformal.py` | 23 | *(GNN, mở rộng)* XGB + gộp hàng xóm theo lớp dự đoán (tầng 1 ngoài fold theo step); conformal khuếch tán DAPS + ACI | `step23_*`, hình 35 |
+| `gnn_utils.py` | – | Đồ thị con, ma trận lan truyền, các mô hình GNN, vòng huấn luyện, cắt đuôi đặc trưng cho mạng nơ-ron, DAPS, năng lượng Dirichlet, thích nghi kiểu Matcha. Là phụ thuộc của cache bước 20–23 | – |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
 | `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
+| `tests/test_gnn.py` | – | Unit test cho `gnn_utils.py` (không rò rỉ giữa các step, bất biến hoán vị, xáo trộn cạnh giữ bậc...) | – |
 
 Công thức của từng mô hình (kỹ thuật xử lý lệch nhãn + cách chọn ngưỡng) chỉ được chọn một lần ở bước 6 (RF, XGB) và
 bước 8 (LR, MLP), rồi các bước sau đọc lại từ `step6_recipe.json` / `step8_summary.json` qua `U.load_recipes()`.
@@ -116,6 +130,19 @@ bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 | Lorenz và cộng sự (2020), [arXiv:2005.14635](https://arxiv.org/abs/2005.14635) | Phát hiện bất thường không giám sát không đủ; học chủ động đạt mức có giám sát với 5% nhãn | Bước 11 cho kết quả tương tự với Isolation Forest; học chủ động là hướng mở (Chương 5) |
 | Saerens 2002; Alexandari và cộng sự (ICML 2020), [kundajelab/labelshiftexperiments](https://github.com/kundajelab/labelshiftexperiments) | EM + hiệu chỉnh xác suất là cách mạnh để ước lượng và sửa label shift | **Bước 12 (mới)** |
 | [NannyML](https://github.com/NannyML/nannyml), thuật toán CBPE | Ước lượng hiệu năng khi nhãn đến chậm, dựa trên xác suất đã hiệu chỉnh | **Bước 12 (mới)**: kiểm tra CBPE có phát hiện được concept drift không |
+| Weber và cộng sự (2019), [arXiv:1908.02591](https://arxiv.org/abs/1908.02591) | Elliptic, chia 1–34 / 35–49: RF 0,788, RF + embedding GCN 0,796, GCN 0,628 (F1 illicit, một lần chạy) | Bước 20 tái hiện GCN với 5 seed, dừng sớm và ngưỡng trên dev |
+| [GADBench](https://github.com/squareRoot3/GADBench) (Tang và cộng sự, NeurIPS 2023) | Cây cộng gộp hàng xóm mạnh nhất; trên Elliptic chia theo thời gian, GNN tốt nhất (GraphSAGE) 57,8 AUPRC so với RF 78,4 | XGB-Graph (bước 20) dùng đúng công thức x‖Ax‖A²x |
+| BWGNN (ICML 2022), GHRN (WWW 2023), [GPR-GNN](https://github.com/jianhao2016/GPRGNN) (ICLR 2021), H2GCN (NeurIPS 2020), AGDN (2025) | Gian lận dồn năng lượng phổ lên tần số cao; đồ thị dị loại cần tách nút khỏi hàng xóm hoặc bộ lọc học được | GraphSAGE có hướng và GPR-GNN (bước 20–21); đo đồng loại theo step (bước 19) |
+| Oversmoothing: Rusch, Bronstein & Mishra (2023); Chen và cộng sự (AAAI 2020); Wu và cộng sự (NeurIPS 2023); Roth & Liebig (2023). Khuếch tán: GRAND (ICML 2021), ADGNN (2025) | Định nghĩa và đo oversmoothing (năng lượng Dirichlet, MAD); khuếch tán là bộ lọc thông thấp | Bước 21: độ sâu, năng lượng Dirichlet, APPNP (γ cố định) so với GPR-GNN (γ học được) |
+| Deprez và cộng sự (2024), [B-Deprez/AML_Network](https://github.com/B-Deprez/AML_Network); Inspection-L (Lo và cộng sự 2023) | GraphSAGE 0,639 AUC-PR (không có cây đối chứng); embedding GNN tự giám sát + RF đạt F1 0,828 (một lần chạy) | Bước 20 luôn có MLP và XGB làm đối chứng |
+| [Matcha](https://github.com/baowenxuan/Matcha) (ICLR 2025), [GTrans](https://github.com/ChandlerBang/GTrans) (ICLR 2023) | Thích nghi lúc dự đoán, không cần nhãn, khi cấu trúc đồ thị thay đổi | Bước 22: bản rút gọn kiểu Matcha cho GPR-GNN, chọn tốc độ học trên dev |
+| [DAPS](https://github.com/soroushzargar/DAPS) (ICML 2023), CF-GNN (NeurIPS 2023) | Conformal trên đồ thị, khuếch tán điểm theo giả định đồng loại | Bước 23: DAPS kết hợp ACI dưới drift (chưa có công trình nào làm) |
+| GAGA (WWW 2023), PMP (ICLR 2024) | Gộp hàng xóm tách theo nhãn để chống dị loại | Bước 23: gộp theo **lớp dự đoán** ngoài fold, vì nút test không có hàng xóm có nhãn |
+
+**Cảnh giác với số liệu bị thổi phồng.** Một số bài trên Elliptic báo F1 trên 0,9 cho GNN (ví dụ một bài tổng quan AML dẫn F1 = 98,2%), trong khi mọi nghiên cứu chia
+theo thời gian chỉ đạt khoảng 0,6–0,8. Nguyên nhân thường gặp: chia ngẫu nhiên, chọn ngưỡng hoặc dừng sớm trên test, BatchNorm tính trên cả nút test, dùng nhãn ví
+của Elliptic++ (suy ra từ nhãn giao dịch). Phần GNN của dự án tránh cả bốn: chia theo thời gian, mọi lựa chọn trên dev, không BatchNorm, không dùng dữ liệu ví;
+bước 20 còn kiểm tra bằng code rằng dự đoán của mỗi step không phụ thuộc các step khác.
 
 ## Báo cáo
 

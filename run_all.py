@@ -1,4 +1,4 @@
-"""Chạy toàn bộ quy trình s01 → s18 theo thứ tự, ghi log từng bước vào outputs/logs/.
+"""Chạy toàn bộ quy trình s01 → s23 theo thứ tự, ghi log từng bước vào outputs/logs/.
 
 Ví dụ:
     python run_all.py                 # chạy đầy đủ (khoảng vài giờ trên máy 2 nhân)

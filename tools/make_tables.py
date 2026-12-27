@@ -175,6 +175,84 @@ def main():
             if key in t.index:
                 macros += [macro(f'RetrainLate{name}', late[key]), macro(f'RetrainCount{name}', float(n_re[key]), 1)]
 
+    # ------------------------------------------------------------------ phần GNN (bước 19–23)
+    def sci(v):                                                       # số rất nhỏ: dạng a,b·10^k trong chế độ toán
+        if v is None or v == 0:
+            return '0'
+        e = int(math.floor(math.log10(abs(v))))
+        return f'${v / 10 ** e:.1f}'.replace('.', '{,}') + rf'\cdot 10^{{{e}}}$'
+
+    yes_no = lambda b: 'có' if b else 'không'
+    PER = {'Test (35–49)': 'test', 'Test đầu (35–42)': 'trước drift', 'Test cuối (43–49)': 'sau drift'}
+
+    # Bước 19: cấu trúc đồ thị
+    if have('step19_summary.json'):
+        S = json.loads((out / 'step19_summary.json').read_text())
+        cols = ['đồng loại cạnh', 'đồng loại của illicit', '% illicit có ≥ 1 hàng xóm illicit', 'illicit: % hàng xóm licit',
+                'illicit: % hàng xóm không nhãn', 'licit: % hàng xóm có nhãn cùng lớp']
+        t = pd.DataFrame(S['by_period']).T[cols].astype(float)
+        save('tab_step19', table(t, 'Bước 19: mức đồng loại của đồ thị giao dịch theo giai đoạn (hàng xóm vô hướng).', 'tab:gen-step19',
+                                 index_name='Giai đoạn'))
+        bp = S['by_period']
+        macros += [macro('CrossStepEdges', S['cross_step_edges']),
+                   macro('IllicitHomTrain', bp['Train (1–34)']['đồng loại của illicit'], 2),
+                   macro('IllicitHomEarly', bp['Test trước drift (35–42)']['đồng loại của illicit'], 2),
+                   macro('IllicitHomLate', bp['Test sau drift (43–49)']['đồng loại của illicit'], 2)]
+
+    # Bước 20: so sánh GNN
+    if have('step20_summary.json'):
+        S = json.loads((out / 'step20_summary.json').read_text())
+        rows = {}
+        for k, v in S['table'].items():
+            fs, var, m = k.split(' · ')
+            rows[f'{m} · {fs}' + (' · cạnh xáo trộn' if var == 'xáo trộn' else '')] = {
+                'PR-AUC dev': v['PR-AUC dev'], 'PR-AUC trước drift': v['PR-AUC Test đầu (35–42)'],
+                'PR-AUC sau drift': v['PR-AUC Test cuối (43–49)'], 'F1 test': v['F1 Test (35–49)']}
+        save('tab_step20', table(pd.DataFrame(rows).T, 'Bước 20: GNN, MLP và XGB theo cùng giao thức (trung bình 5 seed; ngưỡng F1 chọn trên dev).',
+                                 'tab:gen-step20', index_name='Mô hình · đặc trưng'))
+        macros += [macro('GnnBestDev', S['best_gnn_dev']), macro('GnnGapDevXgb', S['gap_dev_vs_xgb']),
+                   macro('LeakMaxDiff', sci(max(S['leak_max_diff'].values())))]
+
+    # Bước 21: độ sâu và oversmoothing
+    if have('step21_summary.json'):
+        S = json.loads((out / 'step21_summary.json').read_text())
+        t = pd.DataFrame(S['table']).T
+        t['Năng lượng Dirichlet (logit)'] = t['Năng lượng Dirichlet (logit)'].map(sci)
+        t = t[['PR-AUC val', 'Năng lượng Dirichlet (logit)', 'Độ tách illicit–licit']]
+        save('tab_step21', table(t, 'Bước 21: PR-AUC val, năng lượng Dirichlet của logit và độ tách hai lớp theo độ sâu (3 fold dev, 3 seed).',
+                                 'tab:gen-step21', index_name='Mô hình · độ sâu'))
+
+    # Bước 22: GNN trong vòng lặp cập nhật
+    if have('step22_summary.json'):
+        S = json.loads((out / 'step22_summary.json').read_text())
+        metric = {'pr_auc': 'PR-AUC', 'f1': 'F1'}
+        rows = {n: {f'{metric[c]} {PER[p]}': v[f'{p} · {c}'] for p in ['Test đầu (35–42)', 'Test cuối (43–49)'] for c in metric}
+                for n, v in S['table'].items()}
+        save('tab_step22', table(pd.DataFrame(rows).T, 'Bước 22: huấn luyện lại mỗi step (d = 1) và thích nghi không cần nhãn kiểu Matcha.',
+                                 'tab:gen-step22', index_name='Cách'))
+        late = {n: v['Test cuối (43–49) · pr_auc'] for n, v in S['table'].items()}
+        for m, name in [('XGB', 'Xgb'), ('MLP', 'Mlp'), ('SAGE', 'Sage'), ('GPR', 'Gpr')]:
+            if f'{m} online' in late:
+                macros.append(macro(f'OnlineLate{name}', late[f'{m} online']))
+        macros += [macro('TtaAdopted', yes_no(S['tta_adopted'])), macro('TtaBestLr', S['tta_best_lr'])]
+
+    # Bước 23: hybrid và conformal khuếch tán
+    if have('step23_summary.json'):
+        S = json.loads((out / 'step23_summary.json').read_text())
+        h = pd.DataFrame(S['hybrid']).T[['PR-AUC dev', 'PR-AUC Test đầu (35–42)', 'PR-AUC Test cuối (43–49)', 'F1 Test (35–49)']]
+        h.columns = ['PR-AUC dev', 'PR-AUC trước drift', 'PR-AUC sau drift', 'F1 test']
+        save('tab_step23_hybrid', table(h, 'Bước 23A: XGB thêm đặc trưng gộp hàng xóm theo lớp dự đoán (dự đoán tầng 1 ngoài fold theo step).',
+                                        'tab:gen-step23-hybrid', index_name='Cách'))
+        rows = {k.replace('λ=', 'λ = '): {f'Recall {PER[p]}': v[f'{p} · recall'] for p in ['Test đầu (35–42)', 'Test cuối (43–49)']}
+                | {f'% cảnh báo {PER[p]}': v[f'{p} · tỉ lệ cảnh báo (%)'] for p in ['Test đầu (35–42)', 'Test cuối (43–49)']}
+                for k, v in S['conformal'].items()}
+        save('tab_step23_conformal', table(pd.DataFrame(rows).T, 'Bước 23B: ACI với điểm khuếch tán DAPS, mục tiêu recall 90\\%.',
+                                           'tab:gen-step23-conformal', index_name='Dòng điểm · λ'))
+        macros += [macro('HybridGainDev', S['hybrid_gain_dev']), macro('HybridAdopted', yes_no(S['hybrid_adopted']))]
+        for stream, name in [('XGB online', 'Xgb'), ('SAGE online', 'Sage')]:
+            if stream in S['lambda_selected']:
+                macros.append(macro(f'DapsLambda{name}', S['lambda_selected'][stream], 2))
+
     (gen / 'macros.tex').write_text('\n'.join(macros) + '\n', encoding='utf-8')
     print(f'Đã ghi {len(written)} bảng + macros.tex vào {gen.relative_to(ROOT)}: {written}')
 
