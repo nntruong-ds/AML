@@ -280,3 +280,46 @@ EPOCHS_FINAL = RES[RES['Cạnh'] == 'thật'].groupby(['Mô hình', 'Đặc trư
     'spearman': {k: {kk: (None if pd.isna(vv) else round(float(vv), 4)) for kk, vv in v.items()} for k, v in CORR.items()}},
     ensure_ascii=False, indent=1))
 print('Đã lưu step20_results.csv, step20_summary_table.csv, step20_by_step.csv, step20_neighbor_recall.csv, step20_summary.json, fig32')
+
+# %% [markdown]
+# ### Đọc kết quả 20 (lần chạy đầy đủ, 5 seed)
+# | Đặc trưng | Mô hình | PR-AUC dev | PR-AUC test (35–49) | Trước drift | Sau drift | F1 test | ± seed |
+# |---|---|---|---|---|---|---|---|
+# | Đầy đủ | MLP | 0,885 | 0,690 | 0,844 | 0,052 | 0,727 | 0,007 |
+# | Đầy đủ | GCN | 0,851 | 0,680 | 0,815 | 0,057 | 0,643 | 0,022 |
+# | Đầy đủ | **SAGE** | **0,900** | **0,747** | 0,862 | 0,059 | 0,717 | 0,006 |
+# | Đầy đủ | GPR | 0,894 | 0,654 | 0,876 | 0,049 | 0,708 | 0,049 |
+# | Không aggregate | MLP | 0,911 | 0,629 | 0,882 | 0,032 | 0,661 | 0,027 |
+# | Không aggregate | SAGE | 0,904 | 0,745 | 0,876 | 0,047 | 0,690 | 0,006 |
+# | Không aggregate | GCN · cạnh xáo trộn | 0,622 | 0,410 | 0,546 | 0,028 | 0,389 | 0,021 |
+# | Không aggregate | SAGE · cạnh xáo trộn | 0,845 | 0,662 | 0,810 | 0,030 | 0,574 | 0,012 |
+# | Đầy đủ | **XGB** | **0,951** | **0,815** | 0,927 | 0,065 | 0,805 | 0,002 |
+# | Đầy đủ | XGB-Graph | 0,950 | 0,816 | 0,926 | 0,066 | 0,815 | 0,008 |
+# | Không aggregate | XGB | 0,941 | 0,787 | 0,911 | 0,056 | 0,759 | 0,006 |
+# | Không aggregate | XGB-Graph | 0,944 | 0,804 | 0,921 | 0,056 | 0,779 | 0,004 |
+#
+# **0. Không rò rỉ.** Dự đoán khi chạy từng step riêng và khi chạy cả khoảng 35–49 lệch nhau tối đa 5,7·10⁻⁷ (sai số float32) cho cả 4 mô hình.
+#
+# **1. GNN tốt nhất (GraphSAGE có hướng) vẫn thua XGB 0,051 PR-AUC dev và 0,068 PR-AUC test,** nên theo quy tắc chọn trên dev không có GNN nào được
+# chọn. Khoảng cách khớp với GADBench (GraphSAGE 57,8 so với RF 78,4 AUPRC) và Maganti 2026 (0,688 so với 0,821), nhưng ở đây có thêm 5 seed, dừng sớm
+# và ngưỡng trên dev, và kiểm tra rò rỉ bằng code. GCN, mô hình được dẫn nhiều nhất, còn thua cả MLP (0,680 so với 0,690).
+#
+# **2. Đồ thị có thông tin, nhưng các đặc trưng aggregate đã chứa phần lớn thông tin đó.**
+# - Xáo trộn cạnh (giữ bậc, giữ step) làm GCN tụt 0,24 PR-AUC test và SAGE tụt 0,08: cạnh thật không phải nhiễu.
+# - Với XGB, gộp hàng xóm (XGB-Graph) chỉ thêm +0,002 khi đã có 72 cột aggregate, nhưng thêm +0,017 khi bỏ chúng (0,787 → 0,804), lấp gần hết khoảng
+#   cách với XGB đủ đặc trưng. Các cột aggregate của Elliptic (thống kê một bước của hàng xóm) gần như là một lớp GNN viết tay; GNN chỉ còn ít chỗ để thêm.
+#
+# **3. Cách gộp quan trọng hơn việc có gộp hay không.** SAGE (tách nút khỏi hàng xóm, tách cạnh vào/ra) hơn MLP +0,015 dev và +0,018 trước drift; GCN (trộn
+# nút với hàng xóm qua chuẩn hoá đối xứng) kém MLP −0,034. Đúng như dự đoán từ bước 19: đồng loại của illicit chỉ 0,41–0,55, nên trộn thẳng nút với hàng
+# xóm làm loãng tín hiệu của illicit.
+#
+# **4. GNN giúp đúng nhóm có hàng xóm illicit, nhưng trả giá ở nhóm còn lại.** Trước drift, illicit có hàng xóm illicit (211 nút) lại khó bắt hơn illicit
+# đứng riêng (703 nút) với mọi mô hình. SAGE và GPR nâng recall nhóm đầu so với MLP (0,563 → 0,610 / 0,613) nhưng giảm nhóm sau (0,866 → 0,787 / 0,828).
+# XGB-Graph giữ được cả hai (0,632 và 0,932). Sau drift recall của mọi mô hình ở cả hai nhóm gần 0.
+#
+# **5. Lợi ích theo step có xu hướng tăng theo đồng loại nhưng chưa có ý nghĩa thống kê:** Spearman ρ = 0,20–0,38, p = 0,20–0,52 với 13 step có đủ
+# illicit. Chỉ nên viết là "xu hướng".
+#
+# **6. Cảnh báo về dev.** MLP bỏ aggregate có dev cao nhất trong nhóm mạng nơ-ron (0,911) nhưng test thấp hơn bản đủ đặc trưng (0,629 so với 0,690); GPR
+# dev 0,894 nhưng test chỉ 0,654 và dao động mạnh giữa các seed (±0,049) dù trước drift đạt 0,876. Mạng nơ-ron trên Elliptic nhạy với chọn mô hình hơn
+# cây nhiều; XGB dao động chỉ ±0,002.

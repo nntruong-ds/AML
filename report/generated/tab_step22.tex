@@ -1,0 +1,22 @@
+% Sinh tự động bởi tools/make_tables.py — không sửa tay.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Cách & PR-AUC trước drift & F1 trước drift & PR-AUC sau drift & F1 sau drift \\
+\midrule
+XGB tĩnh (bước 6) & 0{,}926 & 0{,}910 & 0{,}066 & 0{,}035 \\
+XGB online & 0{,}941 & 0{,}914 & 0{,}703 & 0{,}534 \\
+MLP online & 0{,}889 & 0{,}869 & 0{,}147 & 0{,}056 \\
+SAGE online & 0{,}890 & 0{,}847 & 0{,}099 & 0{,}035 \\
+GPR online & 0{,}910 & 0{,}867 & 0{,}127 & 0{,}055 \\
+GPR tĩnh & 0{,}875 & 0{,}840 & 0{,}049 & 0{,}018 \\
+GPR tĩnh + thích nghi lr = 0.005 (chọn trên dev) & 0{,}878 & 0{,}856 & 0{,}052 & 0{,}019 \\
+GPR tĩnh + thích nghi lr = 0.02 & 0{,}317 & 0{,}436 & 0{,}030 & 0{,}041 \\
+GPR tĩnh + thích nghi lr = 0.05 & 0{,}218 & 0{,}335 & 0{,}029 & 0{,}048 \\
+\bottomrule
+\end{tabular}
+\caption{Bước 22: huấn luyện lại mỗi step (d = 1) và thích nghi không cần nhãn kiểu Matcha.}
+\label{tab:gen-step22}
+\end{table}

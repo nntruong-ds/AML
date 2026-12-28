@@ -1,0 +1,27 @@
+% Sinh tự động bởi tools/make_tables.py — không sửa tay.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Mô hình · đặc trưng & PR-AUC dev & PR-AUC trước drift & PR-AUC sau drift & F1 test \\
+\midrule
+MLP · Đầy đủ & 0{,}885 & 0{,}844 & 0{,}052 & 0{,}727 \\
+GCN · Đầy đủ & 0{,}851 & 0{,}815 & 0{,}057 & 0{,}643 \\
+SAGE · Đầy đủ & 0{,}900 & 0{,}862 & 0{,}059 & 0{,}717 \\
+GPR · Đầy đủ & 0{,}894 & 0{,}876 & 0{,}049 & 0{,}708 \\
+MLP · Không aggregate & 0{,}911 & 0{,}881 & 0{,}032 & 0{,}661 \\
+GCN · Không aggregate & 0{,}870 & 0{,}794 & 0{,}041 & 0{,}500 \\
+SAGE · Không aggregate & 0{,}904 & 0{,}876 & 0{,}047 & 0{,}690 \\
+GPR · Không aggregate & 0{,}896 & 0{,}895 & 0{,}034 & 0{,}584 \\
+GCN · Không aggregate · cạnh xáo trộn & 0{,}622 & 0{,}546 & 0{,}028 & 0{,}389 \\
+SAGE · Không aggregate · cạnh xáo trộn & 0{,}845 & 0{,}810 & 0{,}030 & 0{,}574 \\
+XGB · Đầy đủ & 0{,}951 & 0{,}927 & 0{,}065 & 0{,}805 \\
+XGB · Không aggregate & 0{,}941 & 0{,}911 & 0{,}056 & 0{,}759 \\
+XGB-Graph · Đầy đủ & 0{,}950 & 0{,}925 & 0{,}066 & 0{,}816 \\
+XGB-Graph · Không aggregate & 0{,}944 & 0{,}921 & 0{,}056 & 0{,}779 \\
+\bottomrule
+\end{tabular}
+\caption{Bước 20: GNN, MLP và XGB theo cùng giao thức (trung bình 5 seed; ngưỡng F1 chọn trên dev).}
+\label{tab:gen-step20}
+\end{table}

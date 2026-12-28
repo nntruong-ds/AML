@@ -206,3 +206,40 @@ HTAB.to_csv(OUT / 'step23_hybrid_table.csv'); CTAB.to_csv(OUT / 'step23_conforma
     'conformal': {f'{s} · λ={l}': {f'{p} · {c}': round(float(v), 4) for (c, p), v in row.items()} for (s, l), row in CTAB.iterrows()}},
     ensure_ascii=False, indent=1))
 print('Đã lưu step23_hybrid_table.csv, step23_conformal_table.csv, step23_conformal_results.csv, step23_summary.json, fig35')
+
+# %% [markdown]
+# ### Đọc kết quả 23 (lần chạy đầy đủ)
+# **A. Gộp hàng xóm theo lớp dự đoán (5 seed)**
+#
+# | Cách | PR-AUC dev | PR-AUC test (35–49) | F1 test | Trước drift | Sau drift |
+# |---|---|---|---|---|---|
+# | XGB (bước 6) | 0,9510 | 0,8147 | 0,8133 | 0,9268 | 0,0646 |
+# | XGB + gộp theo lớp dự đoán | 0,9529 | 0,8217 | 0,8205 | 0,9276 | 0,0748 |
+#
+# **B. DAPS + ACI, mục tiêu recall 90%** (λ = 0: không khuếch tán; λ chọn trên dev 25–34)
+#
+# | Dòng điểm | λ | Recall dev | Recall test | Recall sau drift | % cảnh báo test | % cảnh báo sau drift | Precision sau drift |
+# |---|---|---|---|---|---|---|---|
+# | **XGB online** | **0** | 0,930 | 0,881 | **0,917** | **11,7** | **11,1** | **0,21** |
+# | XGB online | 0,25 | 0,916 | 0,880 | 0,913 | 13,8 | 13,4 | 0,18 |
+# | XGB online | 0,75 | 0,918 | 0,863 | 0,888 | 16,8 | 15,6 | 0,15 |
+# | SAGE online | 0 | 0,924 | 0,862 | 0,759 | 20,2 | 25,0 | 0,08 |
+# | SAGE online | 0,25 | 0,926 | 0,840 | 0,706 | 24,3 | 30,7 | 0,06 |
+#
+# **1. Hybrid cây × đồ thị là cách dùng đồ thị duy nhất có lợi, nhưng chưa đủ để chọn.** Gộp hàng xóm theo lớp dự đoán ngoài fold (không cần nhãn của
+# hàng xóm, vốn 56–63% không có, bước 19) thêm +0,0019 PR-AUC dev, dưới ngưỡng +0,005 nên **không được chọn**. Trên test lợi ích lớn hơn (+0,007; sau
+# drift +0,010), nhưng chọn theo test là đúng kiểu thổi phồng số liệu mà dự án tránh; chỉ báo như một kết quả phụ. Đây vẫn là cấu hình dùng đồ thị
+# tốt nhất của cả phần GNN, hơn mọi GNN 0,07 PR-AUC test.
+#
+# **2. Khuếch tán điểm kiểu DAPS làm hại dưới dị loại; dev chọn λ = 0 cho cả hai dòng điểm.** Tăng λ làm tăng tỉ lệ cảnh báo (XGB: 11,7% → 16,8%) mà recall
+# lại giảm, vì DAPS giả định hàng xóm có điểm giống nhau: illicit sau drift có 29% hàng xóm licit và đồng loại chỉ 0,26 (bước 19), nên khuếch tán kéo điểm
+# của illicit xuống và đẩy điểm của licit quanh đó lên. Cùng cơ chế làm GCN thua MLP ở bước 20.
+#
+# **3. ACI giữ được mục tiêu recall dưới drift khi đi với mô hình tốt.** XGB online + ACI: recall sau drift 0,917 với 11,1% giao dịch bị cảnh báo (bước 17,
+# cài đặt khác: 0,91 với khoảng 10%). Trên cả test recall 0,881, hơi dưới 90%, do những step đầu sau drift ACI cần thời gian điều chỉnh. Với dòng điểm
+# SAGE, ACI phải cảnh báo 25% giao dịch mà recall vẫn chỉ 0,76: conformal không bù được mô hình kém, chỉ đổi điểm kém thành nhiều cảnh báo hơn.
+#
+# **Kết luận phần đồ thị (bước 19–23):** đồ thị của Elliptic++ có thông tin, nhưng phần lớn đã nằm trong các đặc trưng aggregate; GNN thua cây khi so sánh
+# không rò rỉ, không cứu được giai đoạn sau drift, và các kỹ thuật đồ thị dựa trên đồng loại (GCN, DAPS) làm hại khi gian lận ngày càng nằm lẫn giữa giao
+# dịch hợp pháp. Dùng đồ thị tốt nhất là đưa thông tin hàng xóm vào cây (XGB-Graph, gộp theo lớp dự đoán), và giải pháp cho drift vẫn là huấn luyện lại
+# với nhãn mới (bước 9, 18) kèm ACI (bước 17).

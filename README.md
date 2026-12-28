@@ -104,7 +104,7 @@ trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng n
 ## Kết quả lần chạy đầy đủ (12/2026)
 
 Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12, 15, 17, 18; 3 seed cho bước 13, 14, 16). Phần "Đọc kết quả" trong các
-bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
+bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
 
 | Câu hỏi | Kết quả |
 |---|---|
@@ -119,6 +119,22 @@ bước 8–18 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 | Học chủ động thích nghi (bước 16) | Bộ giám sát không cần nhãn báo đúng 43–48 (9/9 lần), báo nhầm ở dev 2/9 lần. Đổi sang "Bất định" khi báo động: 10% ngân sách lấp 62% khoảng cách (so với 15% của chiến lược dev chọn). Trộn 80/20 ở 10%: PR-AUC sau drift 0,51 mà vẫn bắt 93% số gian lận của "Điểm cao nhất" |
 | Conformal / ACI, mục tiêu recall 90% (bước 17) | Conformal tĩnh vỡ sau drift (recall 0,05). Mô hình tĩnh + ACI: recall sau drift 0,77 nhưng gắn cờ 29% giao dịch. Mô hình online + ACI: recall 0,91 với khoảng 10% cảnh báo |
 | Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần. Kết hợp "Định kỳ 3 + CBPE dồn 5": 16 lần (46% của mỗi step), ngang mỗi step lúc ổn định, sau drift 0,63 (định kỳ 3: 0,51), CBPE không báo nhầm và báo đúng step 43 ở cả 5 seed |
+
+### Phần đồ thị (bước 19–23, 5 seed; bước 21, 22: 3 seed)
+
+| Câu hỏi | Kết quả |
+|---|---|
+| Cấu trúc đồ thị (bước 19) | 0 cạnh nối hai step. Đồng loại cạnh 0,95–0,98 (do licit), nhưng đồng loại của illicit giảm 0,55 (train) → 0,41 (trước drift) → 0,26 (sau drift); 56–63% hàng xóm của illicit không có nhãn |
+| GNN so với cây, inductive không rò rỉ (bước 20) | GNN tốt nhất là GraphSAGE có hướng: PR-AUC test 0,747 so với XGB 0,815 (dev thua 0,051, không được chọn). GCN 0,680, thua cả MLP 0,690. Chạy từng step riêng và cả khoảng lệch tối đa 5,7·10⁻⁷ |
+| Đồ thị có thông tin không? (bước 20) | Có: xáo trộn cạnh làm GCN tụt 0,24, SAGE tụt 0,08. Nhưng XGB-Graph chỉ thêm +0,002 khi có đặc trưng aggregate, +0,017 khi bỏ chúng: các cột aggregate đã chứa phần lớn thông tin hàng xóm |
+| Độ sâu và oversmoothing (bước 21) | GCN và SAGE tốt nhất ở 2 lớp, tụt ở 8 lớp (GCN 0,851 → 0,713). APPNP giữ nguyên tới K = 16; GPR-GNN tăng đều (0,879 → 0,899). Bộ lọc học được: γ₀ = 0,91, γ₂ = 0,34 > γ₁ = 0,17 (giữ đặc trưng của chính nút, hàng xóm 2 bước có ích hơn 1 bước) |
+| GNN trong vòng online (bước 22) | Sau drift: XGB online 0,703; MLP online 0,147; GPR online 0,127; SAGE online 0,099. Thích nghi kiểu Matcha (không nhãn) không được chọn (dev −0,004; lr ≥ 0,02 phá mô hình), vì drift ở step 43 là concept drift chứ không phải dịch chuyển cấu trúc |
+| Gộp hàng xóm theo lớp dự đoán (bước 23) | XGB + đặc trưng gộp ngoài fold: dev +0,0019 (dưới +0,005, không chọn); test 0,815 → 0,822 |
+| DAPS + ACI, mục tiêu recall 90% (bước 23) | Dev chọn λ = 0 (không khuếch tán) cho cả XGB và SAGE: khuếch tán làm tăng cảnh báo mà giảm recall vì illicit nằm giữa licit. XGB online + ACI: recall sau drift 0,917 với 11,1% cảnh báo; SAGE online + ACI: 0,759 với 25% |
+
+**Kết luận phần đồ thị.** Khi so sánh không rò rỉ, GNN thua cây trên Elliptic++ và không cứu được giai đoạn sau drift; các kỹ thuật dựa trên đồng loại
+(GCN, DAPS) làm hại vì gian lận ngày càng nằm lẫn giữa giao dịch hợp pháp. Cách dùng đồ thị tốt nhất là đưa thông tin hàng xóm vào cây (XGB-Graph, gộp
+theo lớp dự đoán); giải pháp cho drift vẫn là huấn luyện lại với nhãn mới (bước 9, 18) kèm ACI (bước 17).
 
 ## Đối chiếu với các dự án và nghiên cứu liên quan
 

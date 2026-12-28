@@ -114,3 +114,26 @@ BY_STEP.to_csv(OUT / 'step19_homophily_by_step.csv'); BY_PERIOD.to_csv(OUT / 'st
     'by_period': {p: {k: (None if pd.isna(v) else round(float(v), 4)) for k, v in row.items()} for p, row in BY_PERIOD.iterrows()}},
     ensure_ascii=False, indent=1))
 print('Đã lưu step19_homophily_by_step.csv, step19_homophily_by_period.csv, step19_summary.json, fig31')
+
+# %% [markdown]
+# ### Đọc kết quả 19 (lần chạy đầy đủ)
+# | Giai đoạn | Nút | Illicit | Đồng loại cạnh | Đồng loại của illicit | % illicit có ≥ 1 hàng xóm illicit | Hàng xóm của illicit: illicit / licit / không nhãn (%) |
+# |---|---|---|---|---|---|---|
+# | Train (1–34) | 136 265 | 3 462 | 0,947 | **0,549** | 32,2 | 23,9 / 17,2 / 58,9 |
+# | Test trước drift (35–42) | 37 820 | 914 | 0,954 | **0,413** | 23,1 | 15,1 / 21,6 / 63,2 |
+# | Test sau drift (43–49) | 29 684 | 169 | 0,979 | **0,265** | 23,1 | 14,6 / 29,1 / 56,3 |
+#
+# **1. Không có cạnh nào nối hai step khác nhau (0/234 355).** Đồ thị là 49 thành phần rời nhau theo thời gian, nên một GNN chạy trên step t không
+# thể nhìn thấy step khác: điều kiện để giao thức inductive của bước 20 không rò rỉ. Bậc trung vị chỉ 2 (trung bình 2,3): đồ thị rất thưa, mỗi lớp
+# lan truyền chỉ thêm vài nút.
+#
+# **2. "Đồng loại cạnh" 0,95–0,98 là con số đánh lừa.** Nó do licit quyết định (97–99% hàng xóm có nhãn của licit cũng là licit). Với lớp cần bắt, đồng
+# loại của illicit giảm đều từ 0,55 (train) xuống 0,41 rồi 0,26 sau drift, và chỉ khoảng một phần tư số illicit ở test có ít nhất một hàng xóm illicit.
+# Phần hàng xóm licit của illicit tăng từ 17% lên 29%: gian lận sau drift **nằm lẫn giữa giao dịch hợp pháp**. Với GNN, nghĩa là gộp hàng xóm ngày càng
+# kéo điểm của illicit về phía licit.
+#
+# **3. Quá nửa hàng xóm của illicit không có nhãn (56–63%).** Phương pháp nào cần nhãn của hàng xóm (gộp theo nhãn kiểu GAGA, lan truyền nhãn) sẽ
+# thiếu thông tin ngay từ đầu. Đây là lý do bước 23 gộp theo **lớp dự đoán** thay vì nhãn thật.
+#
+# **Hệ quả cho các bước sau:** đồ thị có tín hiệu cho illicit (0,55 lớn hơn nhiều so với tỉ lệ illicit ~2,5%), nhưng tín hiệu yếu dần theo thời gian.
+# Dự đoán: GNN giúp ít ở test và gần như không giúp sau drift; khuếch tán điểm (DAPS, bước 23) có nguy cơ làm hại.

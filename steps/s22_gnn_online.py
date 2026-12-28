@@ -183,3 +183,33 @@ TAB.to_csv(OUT / 'step22_summary_table.csv')
     'epochs': EP, 'thresholds': THR, 'tta_dev_pr_auc': {str(k): round(float(v), 4) for k, v in DEV.items()}, 'tta_best_lr': best_lr, 'tta_adopted': ADOPT,
     'table': {n: {f'{p} · {c}': round(float(v), 4) for (p, c), v in row.items()} for n, row in TAB.iterrows()}}, ensure_ascii=False, indent=1))
 print('Đã lưu step22_results.csv, step22_summary_table.csv, step22_by_step.csv, step22_summary.json, fig34')
+
+# %% [markdown]
+# ### Đọc kết quả 22 (lần chạy đầy đủ, 3 seed)
+# | Cách | PR-AUC test (35–49) | Trước drift (35–42) | Sau drift (43–49) | F1 sau drift |
+# |---|---|---|---|---|
+# | XGB tĩnh (bước 6) | 0,814 | 0,926 | 0,066 | 0,035 |
+# | **XGB online** | **0,915** | **0,941** | **0,703** | **0,534** |
+# | MLP online | 0,802 | 0,889 | 0,147 | 0,056 |
+# | SAGE online | 0,793 | 0,890 | 0,099 | 0,035 |
+# | GPR online | 0,771 | 0,910 | 0,127 | 0,055 |
+# | GPR tĩnh | 0,629 | 0,875 | 0,049 | 0,018 |
+# | GPR tĩnh + thích nghi lr = 0,005 | 0,633 | 0,878 | 0,052 | 0,019 |
+#
+# Thích nghi lúc dự đoán, PR-AUC dev (step 30–34): không thích nghi 0,938; lr = 0,005: 0,933; lr = 0,02: 0,393; lr = 0,05: 0,178.
+#
+# **1. Huấn luyện lại mỗi step cứu XGB nhưng không cứu GNN.** XGB online đạt 0,703 sau drift (khớp bước 9: 0,711 với 5 seed, cài đặt khác), trong khi
+# GNN online chỉ 0,10–0,13, **thấp hơn cả MLP online (0,147)**. Theo step: ở step 48–49 XGB online đạt 0,88 và 0,995, MLP 0,58 và 0,76, SAGE 0,54 và
+# 0,27. Khi kiểu gian lận mới xuất hiện, chỉ vài chục nhãn mới mỗi step: cây học được ngay từ ít mẫu, còn mạng nơ-ron (số vòng và ngưỡng cố định từ bước
+# 20) cần nhiều mẫu hơn; GNN còn phải học cả cách gộp hàng xóm trong khi đồng loại của illicit đang giảm (bước 19).
+#
+# **2. Trước drift, online giúp mọi mô hình** (GPR 0,875 → 0,910), nhưng thứ hạng không đổi: XGB vẫn đứng đầu ở 7/8 step.
+#
+# **3. Thích nghi không cần nhãn kiểu Matcha không giúp được.** Chỉnh bộ lọc γ của GPR-GNN trên từng step test: lr = 0,005 làm dev giảm 0,004 (không được
+# dùng), lr ≥ 0,02 phá hỏng mô hình (dev 0,39 và 0,18), vì mục tiêu không giám sát đẩy logit ra xa ngưỡng mà không biết hướng nào đúng. Trên test, bản
+# lr = 0,005 chỉ nhích +0,004 và sau drift không đổi (0,049 → 0,052). Lý do cơ bản: thích nghi cấu trúc chỉ sửa được **dịch chuyển cấu trúc đồ thị**
+# (trường hợp Matcha và GTrans thiết kế cho); drift ở step 43 là **concept drift**, quan hệ đặc trưng → nhãn đổi (bước 14: margin của illicit lật dấu),
+# không có cách nào khôi phục mà không có nhãn mới.
+#
+# **Kết luận cho câu hỏi "GNN trong vòng online":** dưới drift, khả năng học lại nhanh từ ít nhãn quan trọng hơn kiến trúc; với Elliptic++, XGB huấn luyện
+# lại mỗi step vẫn là lựa chọn tốt nhất, và GNN không thêm giá trị trong vòng này.

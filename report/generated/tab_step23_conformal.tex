@@ -1,0 +1,21 @@
+% Sinh tự động bởi tools/make_tables.py — không sửa tay.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Dòng điểm · λ & Recall trước drift & Recall sau drift & \% cảnh báo trước drift & \% cảnh báo sau drift \\
+\midrule
+XGB online · λ = 0.0 & 0{,}874 & 0{,}917 & 12{,}083 & 11{,}101 \\
+XGB online · λ = 0.25 & 0{,}874 & 0{,}913 & 14{,}159 & 13{,}365 \\
+XGB online · λ = 0.5 & 0{,}868 & 0{,}893 & 14{,}347 & 13{,}905 \\
+XGB online · λ = 0.75 & 0{,}859 & 0{,}888 & 17{,}595 & 15{,}558 \\
+SAGE online · λ = 0.0 & 0{,}881 & 0{,}759 & 16{,}863 & 25{,}021 \\
+SAGE online · λ = 0.25 & 0{,}865 & 0{,}706 & 19{,}958 & 30{,}686 \\
+SAGE online · λ = 0.5 & 0{,}858 & 0{,}704 & 21{,}530 & 31{,}701 \\
+SAGE online · λ = 0.75 & 0{,}851 & 0{,}702 & 26{,}037 & 32{,}191 \\
+\bottomrule
+\end{tabular}
+\caption{Bước 23B: ACI với điểm khuếch tán DAPS, mục tiêu recall 90\%.}
+\label{tab:gen-step23-conformal}
+\end{table}

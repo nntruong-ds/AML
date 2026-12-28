@@ -136,3 +136,28 @@ TAB.to_csv(OUT / 'step21_summary_table.csv')
     'table': {f'{m} · {k}': {c: round(float(v), 4) for c, v in row.items()} for (m, k), row in TAB.iterrows()},
     'gpr_gamma_K16': [round(float(v), 4) for v in g16]}, ensure_ascii=False, indent=1))
 print('Đã lưu step21_results.csv, step21_summary_table.csv, step21_gpr_gamma.csv, step21_summary.json, fig33')
+
+# %% [markdown]
+# ### Đọc kết quả 21 (lần chạy đầy đủ, 3 seed × 3 fold dev)
+# | Mô hình | Độ sâu | PR-AUC val | Năng lượng Dirichlet (logit) | Độ tách illicit–licit (Cohen's d) |
+# |---|---|---|---|---|
+# | GCN | 1 / 2 / 4 / 8 | 0,829 / **0,851** / 0,836 / 0,713 | 0,086 / 0,048 / 0,024 / 0,103 | 1,05 / 1,01 / 1,55 / 1,34 |
+# | SAGE | 1 / 2 / 4 / 8 | 0,898 / **0,902** / 0,899 / 0,849 | 0,173 / 0,138 / 0,131 / 0,082 | 1,06 / 0,95 / 1,11 / 1,57 |
+# | APPNP | K = 1 / 4 / 16 | 0,870 / 0,869 / 0,868 | 0,083 / 0,043 / 0,037 | 1,09 / 1,76 / 1,96 |
+# | GPR-GNN | K = 1 / 4 / 16 | 0,879 / 0,891 / **0,899** | 0,130 / 0,104 / 0,103 | 1,00 / 1,43 / 1,79 |
+#
+# **1. Mạng chồng lớp (GCN, SAGE) tốt nhất ở 2 lớp và sụp ở 8 lớp** (GCN −0,14, SAGE −0,05). Với GCN, năng lượng Dirichlet giảm 3,5 lần từ 1 đến 4 lớp
+# (0,086 → 0,024): dấu hiệu làm mượt rõ. Nhưng ở 8 lớp năng lượng lại tăng (0,103) trong khi PR-AUC tụt mạnh nhất, nên cú sụp ở 8 lớp chủ yếu do khó
+# huấn luyện (nhiều tham số, dừng sớm hơn: 107 vòng so với 158), không chỉ do oversmoothing. Viết đúng là: oversmoothing **góp phần** từ 2 đến 4 lớp,
+# còn độ sâu 8 thêm vấn đề tối ưu.
+#
+# **2. Tách "lan truyền" khỏi "biến đổi" thì không còn sụp theo độ sâu.** APPNP giữ PR-AUC gần như không đổi từ K = 1 đến 16 (0,870 → 0,868) dù năng
+# lượng giảm hơn một nửa; GPR-GNN còn tăng đều (0,879 → 0,899) và ở K = 16 gần bằng SAGE tốt nhất. Năng lượng thấp **không đồng nghĩa** với kém: độ tách
+# illicit–licit của APPNP và GPR tăng theo K (1,1 → 2,0 và 1,0 → 1,8). Logit mượt hơn trong từng vùng đồ thị nhưng hai lớp xa nhau hơn, nên năng lượng
+# Dirichlet một mình không đủ để chẩn đoán oversmoothing; cần đọc cùng hiệu năng và độ tách lớp (đúng như cảnh báo của Rusch và cộng sự 2023).
+#
+# **3. Bộ lọc GPR-GNN học được nói lên cấu trúc của bài toán.** Với K = 16, γ₀ = 0,91 (so với 0,1 của PageRank): mô hình giữ gần như nguyên đặc trưng
+# của chính nút, rồi đặt trọng số đáng kể cho bước 2 (γ₂ = 0,34, gấp đôi γ₁ = 0,17); các bước 5–15 chỉ ~0,06. Hai điều khớp với kết quả trước:
+# - γ₀ lớn: đồng loại của illicit thấp (bước 19), nên tín hiệu chính nằm ở chính nút, đúng lý do SAGE thắng GCN ở bước 20;
+# - γ₂ > γ₁: hàng xóm 2 bước có ích hơn hàng xóm trực tiếp, khớp với XGB-Graph dùng x‖Ax‖A²x của GADBench.
+# γ₁₆ = 0,25 lớn bất thường (APPNP cũng dồn 0,19 vào bước cuối theo cách định nghĩa); nó tương ứng với trung bình gần như trên cả thành phần liên thông.
