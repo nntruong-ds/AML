@@ -1,10 +1,66 @@
-# Phát hiện gian lận Bitcoin trên Elliptic++ — mô hình dạng bảng và mạng nơ-ron đồ thị
+# Bitcoin fraud detection under concept drift (Elliptic++)
 
-Mã nguồn tổng hợp từ 11 notebook của nhóm (Nguyễn Ngọc Trường – 23001566, Trương Mậu Anh – 23001498).
-Mỗi notebook thành một script trong `steps/`, chạy theo thứ tự bằng `run_all.py`. Thư mục `report/`
-chứa báo cáo LaTeX. Bước 19–23 bổ sung phần mạng nơ-ron đồ thị (GNN): so sánh chống rò rỉ, đồ thị giúp ở đâu, GNN trong vòng lặp cập nhật.
+Fraud models on the Elliptic++ Bitcoin transaction graph look strong when scored on the test set as a whole, but every model trained once
+collapses after time step 43, when the illicit transactions change their pattern. This project re-evaluates the dataset under a
+leakage-free temporal protocol, diagnoses the collapse as **concept drift**, and tests what actually helps: retraining with new labels,
+label-free drift monitoring, adaptive conformal thresholds and graph neural networks.
 
-## Cài đặt
+![Static vs retrained XGBoost per time step, and GNNs vs gradient boosting on the test steps](docs/figures/headline.png)
+
+## Key results
+
+| Question | Result |
+|---|---|
+| How good is a model trained once? | XGBoost (SMOTE): test PR-AUC **0.815** on steps 35–49, but **0.065** after step 43 (chance level ≈ 0.025). The pooled F1 of 0.81 hides this: averaged per step it is 0.56 |
+| Why does it collapse? | Concept drift, not covariate or label shift. 76% of the nearest training neighbours of illicit transactions before the drift are illicit; after it, 9%. A classifier separating pre- and post-drift **SHAP vectors** reaches AUC 0.97 for illicit vs 0.64 for licit |
+| Does retraining help? | Retraining every step with all labels known one step later: post-drift PR-AUC **0.71**. Labels delayed by 3 steps: post-drift F1 drops from 0.53 to 0.31 |
+| Can recall be guaranteed? | Adaptive conformal inference (ACI) on the retrained model keeps post-drift recall at **0.91** while flagging about 10% of *labelled* transactions; on the static model it needs 29% |
+| When to retrain? | Every step is best (0.71). Retraining every 3 steps plus a 5-step burst after a label-free CBPE alarm uses 46% of the retrains and reaches 0.63 |
+| Do GNNs beat trees? | No. Directed GraphSAGE 0.747, GPR-GNN 0.654, GCN 0.680 vs XGBoost 0.815 (test PR-AUC, 5 seeds). Shuffling edges hurts GNNs (edges carry signal), but the 72 provided neighbour-aggregate features already capture most of it |
+
+## Protocol
+
+- **Temporal splits only.** Three expanding folds for development (validate on steps 20–24, 25–29, 30–34), then train on 1–34 and test on 35–49,
+  always reported separately before (35–42) and after (43–49) the drift.
+- **Selection rules fixed on the dev folds before looking at the test set.** A change from the simpler option is accepted only if dev PR-AUC
+  improves by at least 0.005 (above seed-to-seed noise).
+- **Multiple seeds** (5; 3 for the heaviest steps; 30 for the reproduction of the original paper) with standard deviations.
+- **Leakage checks in code**: no shared nodes or edges between splits, preprocessing fitted on training steps only, and for the GNNs a test
+  that predicting each step alone gives the same scores as predicting all test steps together (max difference 5.7·10⁻⁷).
+
+## Limitations
+
+- One dataset and one drift event: the post-drift conclusions rest on 169 illicit transactions in 7 steps.
+- The online results assume labels arrive one step (about two weeks) after the transactions; real investigations take longer and are partial.
+- Alert rates and investigation budgets are computed over labelled transactions (about 23% of all transactions).
+- The adaptive active-learning rule (step 16) and the combined retraining policy (step 18) were designed after seeing earlier test results.
+- GNN hyperparameters were fixed, not searched. The 165 original features were standardised by the data provider over the whole dataset.
+
+## Quick start
+
+```bash
+pip install -r requirements.txt     # or requirements-lock.txt
+python run_all.py --quick           # smoke run, 1 seed per configuration
+python run_all.py                   # full run (several hours; the GNN steps take about 11 h on CPU)
+python -m pytest tests              # 46 unit tests, about 6 s, no data needed
+```
+
+The data (about 670 MB) is downloaded automatically by step 1. Each `steps/sNN_*.py` script is one step of the study (1–18: tabular models,
+drift and operations; 19–23: graph neural networks) and ends with a written interpretation of its results. Shared code lives in
+`elliptic_utils.py` and `gnn_utils.py`; `tools/make_tables.py` turns the saved results into LaTeX tables and number macros.
+
+**Author:** Nguyễn Ngọc Trường (all code, experiments and analysis).
+
+*The documentation below and the comments in the code are in Vietnamese.*
+
+---
+
+## Tiếng Việt: phát hiện gian lận Bitcoin trên Elliptic++ — mô hình dạng bảng và mạng nơ-ron đồ thị
+
+Tác giả: Nguyễn Ngọc Trường (23001566), toàn bộ mã nguồn, thí nghiệm và phân tích. Mã nguồn được tổ chức lại từ 11 notebook ban đầu:
+mỗi notebook thành một script trong `steps/`, chạy theo thứ tự bằng `run_all.py`. Bước 19–23 bổ sung phần mạng nơ-ron đồ thị (GNN): so sánh chống rò rỉ, đồ thị giúp ở đâu, GNN trong vòng lặp cập nhật.
+
+### Cài đặt
 
 ```bash
 pip install -r requirements.txt
@@ -23,7 +79,7 @@ Dữ liệu (khoảng 670 MB) được tải tự động từ GitHub của nhó
 `data/raw/txs_classes.csv` và `data/raw/txs_edgelist.csv`; khi đó tệp CSV đặc trưng không bị tải lại.
 Tệp tải về được ghi vào `*.part` rồi mới đổi tên, nên lần tải bị ngắt không để lại tệp hỏng.
 
-## Chạy
+### Chạy
 
 ```bash
 python run_all.py                 # chạy đầy đủ (vài giờ trên máy 2 nhân; bước 6–9 nặng nhất)
@@ -43,7 +99,7 @@ Phiên bản thư viện đã kiểm tra nằm trong `requirements-lock.txt`; `.
 
 Các script ở dạng "percent" (`# %%`): trong VS Code có thể chạy từng ô như notebook.
 
-## Kiểm thử
+### Kiểm thử
 
 ```bash
 pip install pytest
@@ -57,7 +113,7 @@ label shift của bước 12 (EM phải tìm lại đúng tỉ lệ illicit khi 
 cho đúng kết quả như chạy cả đồ thị, tức không rò rỉ), bất biến khi hoán vị nút, xáo trộn cạnh giữ nguyên bậc, γ của APPNP cố định còn của
 GPR-GNN học được, và GNN học được nhãn phụ thuộc hàng xóm trong khi MLP thì không. Các test này tự bỏ qua nếu chưa cài PyTorch.
 
-## Cấu trúc
+### Cấu trúc
 
 | Tệp | Bước | Nội dung | Đầu ra chính |
 |---|---|---|---|
@@ -87,21 +143,15 @@ GPR-GNN học được, và GNN học được nhãn phụ thuộc hàng xóm tr
 | `steps/s23_graph_hybrid_conformal.py` | 23 | *(GNN, mở rộng)* XGB + gộp hàng xóm theo lớp dự đoán (tầng 1 ngoài fold theo step); conformal khuếch tán DAPS + ACI | `step23_*`, hình 35 |
 | `gnn_utils.py` | – | Đồ thị con, ma trận lan truyền, các mô hình GNN, vòng huấn luyện, cắt đuôi đặc trưng cho mạng nơ-ron, DAPS, năng lượng Dirichlet, thích nghi kiểu Matcha. Là phụ thuộc của cache bước 20–23 | – |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
+| `tools/make_readme_figure.py` | – | Vẽ hình tổng kết tiếng Anh ở đầu README từ kết quả bước 20 và 22 | `docs/figures/headline.png` |
 | `tests/test_utils.py` | – | Unit test cho `elliptic_utils.py` (kể cả cache tự làm mới) | – |
 | `tests/test_gnn.py` | – | Unit test cho `gnn_utils.py` (không rò rỉ giữa các step, bất biến hoán vị, xáo trộn cạnh giữ bậc...) | – |
 
 Công thức của từng mô hình (kỹ thuật xử lý lệch nhãn + cách chọn ngưỡng) chỉ được chọn một lần ở bước 6 (RF, XGB) và
 bước 8 (LR, MLP), rồi các bước sau đọc lại từ `step6_recipe.json` / `step8_summary.json` qua `U.load_recipes()`.
-Trước đây bước 9–11 ghi cứng `'smote'` / `'none'` và bước 7–8 bỏ qua focal loss, nên khi bước 6 chọn công thức khác
-(ví dụ ở chế độ nhanh) các bước sau âm thầm dùng sai mô hình. Với công thức của lần chạy đầy đủ (XGB SMOTE + 0,5;
-RF không xử lý + 0,5; LR SMOTE + "F1 từng fold"; MLP không xử lý + 0,5) kết quả không đổi.
+Lịch sử thay đổi và các lưu ý kỹ thuật: [CHANGELOG.md](CHANGELOG.md).
 
-**Bước 9 (12/2026):** số seed online tăng từ 2 lên 5 (bước 10–11 đọc số seed từ `step9_summary.json`). Decay λ trước đây
-được làm bằng cách giữ ngẫu nhiên tỉ lệ λ^a giao dịch cũ, tức vứt phần lớn dữ liệu cũ; nay giữ toàn bộ và truyền trọng số
-λ^a qua `U.fit_predict(..., sample_weight=w)`. Trọng số được chuẩn hóa về trung bình 1 và đi qua SMOTE: mẫu nhân tạo nhận
-trọng số của illicit gốc gần nhất (`U.resample`); focal loss cũng nhận trọng số. Số liệu bước 9 trong báo cáo là của phiên bản cũ.
-
-## Kết quả lần chạy đầy đủ (12/2026)
+### Kết quả lần chạy đầy đủ (12/2026)
 
 Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12, 15, 17, 18; 3 seed cho bước 13, 14, 16). Phần "Đọc kết quả" trong các
 bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
@@ -120,7 +170,7 @@ bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 | Conformal / ACI, mục tiêu recall 90% (bước 17) | Conformal tĩnh vỡ sau drift (recall 0,05). Mô hình tĩnh + ACI: recall sau drift 0,77 nhưng gắn cờ 29% giao dịch. Mô hình online + ACI: recall 0,91 với khoảng 10% cảnh báo |
 | Khi nào huấn luyện lại (bước 18) | Mỗi step tốt nhất (PR-AUC sau drift 0,71); định kỳ 3 còn 0,51. Page-Hinkley trên log-loss báo đúng step 43, ADWIN trên lỗi 0/1 trễ 5–6 step. Một lần huấn luyện lại lúc phát hiện chưa đủ (0,55); thêm "dồn 5" thì đạt 0,71 với ít hơn 30% số lần. Kết hợp "Định kỳ 3 + CBPE dồn 5": 16 lần (46% của mỗi step), ngang mỗi step lúc ổn định, sau drift 0,63 (định kỳ 3: 0,51), CBPE không báo nhầm và báo đúng step 43 ở cả 5 seed |
 
-### Phần đồ thị (bước 19–23, 5 seed; bước 21, 22: 3 seed)
+#### Phần đồ thị (bước 19–23, 5 seed; bước 21, 22: 3 seed)
 
 | Câu hỏi | Kết quả |
 |---|---|
@@ -136,7 +186,7 @@ bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 (GCN, DAPS) làm hại vì gian lận ngày càng nằm lẫn giữa giao dịch hợp pháp. Cách dùng đồ thị tốt nhất là đưa thông tin hàng xóm vào cây (XGB-Graph, gộp
 theo lớp dự đoán); giải pháp cho drift vẫn là huấn luyện lại với nhãn mới (bước 9, 18) kèm ACI (bước 17).
 
-## Đối chiếu với các dự án và nghiên cứu liên quan
+### Đối chiếu với các dự án và nghiên cứu liên quan
 
 | Nguồn | Điểm chính | Dự án này |
 |---|---|---|
@@ -160,36 +210,9 @@ theo thời gian chỉ đạt khoảng 0,6–0,8. Nguyên nhân thường gặp:
 của Elliptic++ (suy ra từ nhãn giao dịch). Phần GNN của dự án tránh cả bốn: chia theo thời gian, mọi lựa chọn trên dev, không BatchNorm, không dùng dữ liệu ví;
 bước 20 còn kiểm tra bằng code rằng dự đoán của mỗi step không phụ thuộc các step khác.
 
-## Báo cáo
+### Bảng LaTeX sinh tự động
 
-```bash
-cd report
-latexmk -xelatex main.tex      # hoặc chạy: xelatex main.tex  (3 lần)
-```
-
-Cần XeLaTeX với gói `polyglossia` và phông Latin Modern (có sẵn trong TeX Live). Tên học phần, giảng viên và thông tin bìa sửa ở đầu tệp `report/main.tex`. Số liệu trong báo cáo
-lấy từ lần chạy đầy đủ của các notebook gốc.
-
-**Số liệu sinh tự động.** Sau `python run_all.py`, chạy `python tools/make_tables.py` để ghi các bảng và `macros.tex` vào
-`report/generated/`. Trong báo cáo dùng `\input{generated/macros}` một lần, rồi `\input{generated/tab_step13}`... hoặc macro trong
+Sau `python run_all.py`, chạy `python tools/make_tables.py` để ghi các bảng (booktabs) và `macros.tex` vào `report/generated/`
+(thư mục này không nằm trong repo). Trong một tài liệu LaTeX, dùng `\input{generated/macros}` một lần, rồi `\input{generated/tab_step13}`... hoặc macro trong
 câu văn (`\LatePrAucFull`, `\ShiftAucIllicit`...). Theo mô hình "paper tables generated from code" của showyourwork!: chạy lại quy trình là
-báo cáo cập nhật, không chép số bằng tay. Hiện mới áp dụng cho bước 10, 12–18; các bảng cũ trong chương 4 vẫn gõ tay.
-
-## Lưu ý về `elliptic_utils.py`
-
-Tệp `elliptic_utils.py` gốc không nằm trong số tệp được gửi, nên đã được **dựng lại** từ cách các notebook
-gọi nó. Mã nguồn của `Preprocessor` được in đầy đủ trong notebook bước 3, nên được chép nguyên văn.
-
-Kiểm tra trên dữ liệu thật ở chế độ `--quick` cho thấy:
-
-- Các kết quả tất định khớp tuyệt đối với notebook. Ví dụ: 46.045 giao dịch ở góc nhìn bảng; bảng láng giềng
-  gần nhất ở bước 5 (76,0% / 8,8% / 6,6% / 5,8%); PR-AUC dev của XGB không xử lý (0,8647 / 0,9843 / 0,9781) và
-  XGB trọng số lớp (0,9477); F1 test của XGB baseline (0,794).
-- Kết quả có yếu tố ngẫu nhiên (RF, SMOTE) nằm trong biên độ giữa các seed.
-- **Ngoại lệ: focal loss.** `focal_objective` được viết lại theo đúng công thức trong notebook bước 6, nhưng cho
-  kết quả khác bản gốc: trên dev, focal không còn kém hẳn mà xấp xỉ SMOTE. Nếu nhóm còn tệp `elliptic_utils.py`
-  gốc, hãy chép đè lên tệp này để tái hiện đúng số liệu.
-- **Đã sửa (12/2026): sai số float32 trong focal loss.** XGBoost truyền margin dạng float32, nên hessian tính bằng
-  sai phân bị lệch khoảng 0,1%; với γ = 0 (phải trùng logloss) margin lệch tới 2,4 sau 50 cây. Sau khi đổi sang float64,
-  focal γ = 0 trùng logloss tới 1e-6 (có test). Chạy lại `--quick` sau khi sửa: bước 6 chọn **XGB + SMOTE** (PR-AUC dev
-  0,9503) như báo cáo, focal tốt nhất (γ = 2, α = 0,5) đạt 0,9495, vẫn sát SMOTE.
+báo cáo cập nhật, không chép số bằng tay. Có bảng cho bước 10, 12–23.
