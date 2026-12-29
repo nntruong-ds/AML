@@ -1,5 +1,7 @@
 # Bitcoin fraud detection under concept drift (Elliptic++)
 
+[![tests](https://github.com/nntruong-ds/AML/actions/workflows/tests.yml/badge.svg)](https://github.com/nntruong-ds/AML/actions/workflows/tests.yml) · MIT license
+
 Fraud models on the Elliptic++ Bitcoin transaction graph look strong when scored on the test set as a whole, but every model trained once
 collapses after time step 43, when the illicit transactions change their pattern. This project re-evaluates the dataset under a
 leakage-free temporal protocol, diagnoses the collapse as **concept drift**, and tests what actually helps: retraining with new labels,
@@ -13,8 +15,9 @@ label-free drift monitoring, adaptive conformal thresholds and graph neural netw
 |---|---|
 | How good is a model trained once? | XGBoost (SMOTE): test PR-AUC **0.815** on steps 35–49, but **0.065** after step 43 (chance level ≈ 0.025). The pooled F1 of 0.81 hides this: averaged per step it is 0.56 |
 | Why does it collapse? | Concept drift, not covariate or label shift. 76% of the nearest training neighbours of illicit transactions before the drift are illicit; after it, 9%. A classifier separating pre- and post-drift **SHAP vectors** reaches AUC 0.97 for illicit vs 0.64 for licit |
-| Does retraining help? | Retraining every step with all labels known one step later: post-drift PR-AUC **0.71**. Labels delayed by 3 steps: post-drift F1 drops from 0.53 to 0.31 |
-| Can recall be guaranteed? | Adaptive conformal inference (ACI) on the retrained model keeps post-drift recall at **0.91** while flagging about 10% of *labelled* transactions; on the static model it needs 29% |
+| Does retraining help? | Retraining every step with all labels known one step later: post-drift PR-AUC **0.71** (+0.64 over the static model; 95% CI 0.27–0.80 when resampling whole time steps). Labels delayed by 3 steps: post-drift F1 drops from 0.53 to 0.31. Labelling only 10% of each step: 0.16–0.45 depending on which transactions are investigated |
+| Can recall be guaranteed? | Adaptive conformal inference (ACI) on the retrained model keeps post-drift recall at **0.92**, but at a price: scored over **all** transactions, as in deployment, it flags **23.5%** of them (about 1,000 alerts per step; 11% of the labelled ones). The 0.5 threshold flags 2.6% but catches only 38% |
+| What does it cost? | With a missed fraud costing 50 investigations, the static model after the drift costs more than reviewing every transaction; the retrained model with a cost-optimal threshold chosen on dev costs 68% less than at 0.5 |
 | When to retrain? | Every step is best (0.71). Retraining every 3 steps plus a 5-step burst after a label-free CBPE alarm uses 46% of the retrains and reaches 0.63 |
 | Do GNNs beat trees? | No. Directed GraphSAGE 0.747, GPR-GNN 0.654, GCN 0.680 vs XGBoost 0.815 (test PR-AUC, 5 seeds). Shuffling edges hurts GNNs (edges carry signal), but the 72 provided neighbour-aggregate features already capture most of it |
 
@@ -25,6 +28,7 @@ label-free drift monitoring, adaptive conformal thresholds and graph neural netw
 - **Selection rules fixed on the dev folds before looking at the test set.** A change from the simpler option is accepted only if dev PR-AUC
   improves by at least 0.005 (above seed-to-seed noise).
 - **Multiple seeds** (5; 3 for the heaviest steps; 30 for the reproduction of the original paper) with standard deviations.
+- **Uncertainty by time step**: confidence intervals resample whole steps (block bootstrap), which makes them 2–4× wider than resampling transactions.
 - **Leakage checks in code**: no shared nodes or edges between splits, preprocessing fitted on training steps only, and for the GNNs a test
   that predicting each step alone gives the same scores as predicting all test steps together (max difference 5.7·10⁻⁷).
 
@@ -32,7 +36,7 @@ label-free drift monitoring, adaptive conformal thresholds and graph neural netw
 
 - One dataset and one drift event: the post-drift conclusions rest on 169 illicit transactions in 7 steps.
 - The online results assume labels arrive one step (about two weeks) after the transactions; real investigations take longer and are partial.
-- Alert rates and investigation budgets are computed over labelled transactions (about 23% of all transactions).
+- Investigation budgets in steps 13 and 16 are fractions of labelled transactions; step 24 recomputes alert volumes over all transactions. Cost ratios are illustrative, not from a real business.
 - The adaptive active-learning rule (step 16) and the combined retraining policy (step 18) were designed after seeing earlier test results.
 - GNN hyperparameters were fixed, not searched. The 165 original features were standardised by the data provider over the whole dataset.
 
@@ -46,7 +50,7 @@ python -m pytest tests              # 46 unit tests, about 6 s, no data needed
 ```
 
 The data (about 670 MB) is downloaded automatically by step 1. Each `steps/sNN_*.py` script is one step of the study (1–18: tabular models,
-drift and operations; 19–23: graph neural networks) and ends with a written interpretation of its results. Shared code lives in
+drift and operations; 19–23: graph neural networks; 24: alerts over all transactions, calibration, cost, block bootstrap) and ends with a written interpretation of its results. Shared code lives in
 `elliptic_utils.py` and `gnn_utils.py`; `tools/make_tables.py` turns the saved results into LaTeX tables and number macros.
 
 **Author:** Nguyễn Ngọc Trường (all code, experiments and analysis).
@@ -104,6 +108,7 @@ Các script ở dạng "percent" (`# %%`): trong VS Code có thể chạy từng
 ```bash
 pip install pytest
 python -m pytest tests            # khoảng 3 giây, không cần dữ liệu Elliptic++
+ruff check .                      # bắt lỗi thật (quy tắc pyflakes, lỗi cú pháp); CI chạy cả hai và biên dịch mọi script
 ```
 
 `tests/test_utils.py` kiểm tra các hàm dùng chung trên dữ liệu giả lập: chọn ngưỡng (so với vòng lặp sklearn),
@@ -141,6 +146,7 @@ GPR-GNN học được, và GNN học được nhãn phụ thuộc hàng xóm tr
 | `steps/s21_gnn_depth.py` | 21 | *(GNN)* Độ sâu và oversmoothing: GCN, GraphSAGE (1–8 lớp), APPNP và GPR-GNN (K = 1–16); năng lượng Dirichlet, độ tách hai lớp, bộ lọc γ đã học | `step21_*`, hình 33 |
 | `steps/s22_gnn_online.py` | 22 | *(GNN)* Huấn luyện lại mỗi step (d = 1) cho XGB, MLP, GraphSAGE, GPR-GNN; thích nghi không cần nhãn kiểu Matcha (chỉnh γ bằng mất mát PIC) | `step22_*`, hình 34 |
 | `steps/s23_graph_hybrid_conformal.py` | 23 | *(GNN, mở rộng)* XGB + gộp hàng xóm theo lớp dự đoán (tầng 1 ngoài fold theo step); conformal khuếch tán DAPS + ACI | `step23_*`, hình 35 |
+| `steps/s24_operational_evaluation.py` | 24 | Đánh giá vận hành: tỉ lệ cảnh báo trên **mọi** giao dịch (không chỉ có nhãn), hiệu chỉnh xác suất (Brier, ECE), chi phí điều tra/bỏ sót, bootstrap theo step. Không huấn luyện thêm | `step24_*`, hình 36 |
 | `gnn_utils.py` | – | Đồ thị con, ma trận lan truyền, các mô hình GNN, vòng huấn luyện, cắt đuôi đặc trưng cho mạng nơ-ron, DAPS, năng lượng Dirichlet, thích nghi kiểu Matcha. Là phụ thuộc của cache bước 20–23 | – |
 | `tools/make_tables.py` | – | Sinh bảng LaTeX (booktabs) và macro số liệu từ `outputs/` vào `report/generated/` | `report/generated/*.tex` |
 | `tools/make_readme_figure.py` | – | Vẽ hình tổng kết tiếng Anh ở đầu README từ kết quả bước 20 và 22 | `docs/figures/headline.png` |
@@ -154,7 +160,7 @@ Lịch sử thay đổi và các lưu ý kỹ thuật: [CHANGELOG.md](CHANGELOG.
 ### Kết quả lần chạy đầy đủ (12/2026)
 
 Chạy `python run_all.py` với code hiện tại (5 seed cho bước 6–12, 15, 17, 18; 3 seed cho bước 13, 14, 16). Phần "Đọc kết quả" trong các
-bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
+bước 8–24 đã cập nhật theo lần chạy này; bước 1–7 giữ diễn giải của notebook gốc (đã kiểm tra các số chính khớp).
 
 | Câu hỏi | Kết quả |
 |---|---|
@@ -185,6 +191,10 @@ bước 8–23 đã cập nhật theo lần chạy này; bước 1–7 giữ di�
 **Kết luận phần đồ thị.** Khi so sánh không rò rỉ, GNN thua cây trên Elliptic++ và không cứu được giai đoạn sau drift; các kỹ thuật dựa trên đồng loại
 (GCN, DAPS) làm hại vì gian lận ngày càng nằm lẫn giữa giao dịch hợp pháp. Cách dùng đồ thị tốt nhất là đưa thông tin hàng xóm vào cây (XGB-Graph, gộp
 theo lớp dự đoán); giải pháp cho drift vẫn là huấn luyện lại với nhãn mới (bước 9, 18) kèm ACI (bước 17).
+
+#### Đánh giá vận hành (bước 24)
+
+Tính trên **mọi** giao dịch, XGB online + ACI sau drift gắn cờ 23,5% (khoảng 1 000 cảnh báo mỗi step), không phải 11% như khi chỉ tính giao dịch có nhãn; precision 0,02–0,21. Chi phí (bỏ sót = 50 lần điều tra): mô hình tĩnh sau drift đắt hơn điều tra toàn bộ; mô hình online với ngưỡng chọn trên dev rẻ hơn ngưỡng 0,5 khoảng 68%. Bootstrap theo step rộng gấp 2–4 lần bootstrap theo giao dịch, nhưng lợi ích của huấn luyện lại sau drift (+0,64, CI 0,27–0,80) và khoảng cách XGB − GraphSAGE (+0,07, CI 0,03–0,13) vẫn có ý nghĩa
 
 ### Đối chiếu với các dự án và nghiên cứu liên quan
 

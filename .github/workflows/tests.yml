@@ -9,5 +9,9 @@ jobs:
         with:
           python-version: '3.10'
           cache: pip
-      - run: pip install -r requirements-lock.txt
+      - run: pip install -r requirements-lock.txt ruff==0.8.4
+      - name: Lint (pyflakes rules, syntax errors)
+        run: ruff check .
+      - name: Every step script compiles
+        run: python -m py_compile run_all.py elliptic_utils.py gnn_utils.py steps/*.py tools/*.py
       - run: python -m pytest tests -q

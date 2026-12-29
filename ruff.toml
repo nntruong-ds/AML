@@ -1,0 +1,10 @@
+# Kiểm tra lỗi thật (pyflakes, cú pháp), không ép định dạng: các script bước là notebook dạng "percent",
+# và đổi mã nguồn của chúng sẽ làm mất cache đã tính (dấu vân tay gồm cả mã nguồn).
+line-length = 200
+extend-exclude = ["report", "outputs", "data"]
+
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+"steps/*.py" = ["E402"]

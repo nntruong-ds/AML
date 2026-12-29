@@ -2,6 +2,14 @@
 
 Các ghi chú dưới đây trước đây nằm trong README; chuyển sang đây để README tập trung vào dự án và kết quả.
 
+## Đánh giá vận hành và dọn repo (12/2026)
+
+- Thêm bước 24: tỉ lệ cảnh báo trên mọi giao dịch (bước 17 và 23 chỉ tính giao dịch có nhãn), hiệu chỉnh xác suất, chi phí điều tra/bỏ sót,
+  bootstrap theo step. README sửa lại con số "khoảng 10% giao dịch bị cảnh báo" thành 23,5% trên mọi giao dịch sau drift.
+- Thêm LICENSE (MIT), `.python-version`, `ruff.toml`; CI chạy `ruff check .`, biên dịch mọi script và unit test.
+- Chưa gom hằng số lặp lại (`MIN_GAIN`, giai đoạn) vào một tệp cấu hình: đổi mã nguồn của các bước sẽ làm mất toàn bộ cache (dấu vân tay gồm cả mã
+  nguồn) và phải chạy lại khoảng một ngày CPU.
+
 ## Công thức mô hình đọc tự động (12/2026)
 
 Công thức của từng mô hình (kỹ thuật xử lý lệch nhãn + cách chọn ngưỡng) chỉ được chọn một lần ở bước 6 (RF, XGB) và
